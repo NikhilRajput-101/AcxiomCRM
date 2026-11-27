@@ -1,70 +1,232 @@
 @model AcxiomCRM.Models.FollowUp
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "Schedule Follow-Up";
 }
 
-<h1>Create</h1>
+<h2 class="fw-bold">Schedule Follow-Up</h2>
 
-<h4>FollowUp</h4>
-<hr />
+<p class="text-muted">
+    Schedule a new customer, lead or opportunity follow-up
+</p>
+
 <div class="row">
-    <div class="col-md-4">
-        <form asp-action="Create">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <div class="form-group">
-                <label asp-for="CustomerId" class="control-label"></label>
-                <select asp-for="CustomerId" class ="form-control" asp-items="ViewBag.CustomerId"></select>
-            </div>
-            <div class="form-group">
-                <label asp-for="LeadId" class="control-label"></label>
-                <select asp-for="LeadId" class ="form-control" asp-items="ViewBag.LeadId"></select>
-            </div>
-            <div class="form-group">
-                <label asp-for="OpportunityId" class="control-label"></label>
-                <select asp-for="OpportunityId" class ="form-control" asp-items="ViewBag.OpportunityId"></select>
-            </div>
-            <div class="form-group">
-                <label asp-for="Subject" class="control-label"></label>
-                <input asp-for="Subject" class="form-control" />
-                <span asp-validation-for="Subject" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="FollowUpDate" class="control-label"></label>
-                <input asp-for="FollowUpDate" class="form-control" />
-                <span asp-validation-for="FollowUpDate" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="FollowUpType" class="control-label"></label>
-                <input asp-for="FollowUpType" class="form-control" />
-                <span asp-validation-for="FollowUpType" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Remarks" class="control-label"></label>
-                <input asp-for="Remarks" class="form-control" />
-                <span asp-validation-for="Remarks" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Status" class="control-label"></label>
-                <input asp-for="Status" class="form-control" />
-                <span asp-validation-for="Status" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="AssignedTo" class="control-label"></label>
-                <input asp-for="AssignedTo" class="form-control" />
-                <span asp-validation-for="AssignedTo" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <input type="submit" value="Create" class="btn btn-primary" />
-            </div>
-        </form>
-    </div>
-</div>
 
-<div>
-    <a asp-action="Index">Back to List</a>
+    <div class="col-md-8">
+
+        <div class="dashboard-card">
+
+            <form asp-action="Create" method="post">
+
+                <div asp-validation-summary="All"
+                     class="text-danger"></div>
+
+                <div class="mb-3">
+
+                    <label asp-for="Subject"
+                           class="form-label"></label>
+
+                    <input asp-for="Subject"
+                           class="form-control"
+                           placeholder="Enter follow-up subject" />
+
+                    <span asp-validation-for="Subject"
+                          class="text-danger"></span>
+
+                </div>
+
+                <div class="alert alert-info">
+
+                    Select at least one customer, lead or opportunity.
+                    Related records must belong to the assigned user.
+
+                </div>
+
+                <div class="mb-3">
+
+                    <label asp-for="CustomerId"
+                           class="form-label">Customer</label>
+
+                    <select asp-for="CustomerId"
+                            class="form-select"
+                            asp-items="ViewBag.CustomerId">
+
+                        <option value="">Select Customer</option>
+
+                    </select>
+
+                    <span asp-validation-for="CustomerId"
+                          class="text-danger"></span>
+
+                </div>
+
+                <div class="mb-3">
+
+                    <label asp-for="LeadId"
+                           class="form-label">Lead</label>
+
+                    <select asp-for="LeadId"
+                            class="form-select"
+                            asp-items="ViewBag.LeadId">
+
+                        <option value="">Select Lead</option>
+
+                    </select>
+
+                    <span asp-validation-for="LeadId"
+                          class="text-danger"></span>
+
+                </div>
+
+                <div class="mb-3">
+
+                    <label asp-for="OpportunityId"
+                           class="form-label">Opportunity</label>
+
+                    <select asp-for="OpportunityId"
+                            class="form-select"
+                            asp-items="ViewBag.OpportunityId">
+
+                        <option value="">Select Opportunity</option>
+
+                    </select>
+
+                    <span asp-validation-for="OpportunityId"
+                          class="text-danger"></span>
+
+                </div>
+
+                <div class="mb-3">
+
+                    <label asp-for="FollowUpDate"
+                           class="form-label">Follow-Up Date</label>
+
+                    <input asp-for="FollowUpDate"
+                           type="date"
+                           min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                           class="form-control" />
+
+                    <span asp-validation-for="FollowUpDate"
+                          class="text-danger"></span>
+
+                    <small class="text-muted">
+                        Follow-up date cannot be in the past.
+                    </small>
+
+                </div>
+
+                <div class="mb-3">
+
+                    <label asp-for="FollowUpType"
+                           class="form-label">Follow-Up Type</label>
+
+                    <select asp-for="FollowUpType"
+                            class="form-select">
+
+                        <option value="Call">Call</option>
+                        <option value="Meeting">Meeting</option>
+                        <option value="Email">Email</option>
+                        <option value="Task">Task</option>
+
+                    </select>
+
+                    <span asp-validation-for="FollowUpType"
+                          class="text-danger"></span>
+
+                </div>
+
+                <div class="mb-3">
+
+                    <label class="form-label">Status</label>
+
+                    <input type="text"
+                           value="Planned"
+                           class="form-control"
+                           readonly />
+
+                    <small class="text-muted">
+                        New follow-ups are automatically marked as Planned.
+                    </small>
+
+                </div>
+
+                <div class="mb-3">
+
+                    <label asp-for="AssignedTo"
+                           class="form-label">Assigned User</label>
+
+                    @if (User.IsInRole("SalesExecutive"))
+                    {
+                        <input type="hidden" asp-for="AssignedTo" />
+
+                        <select asp-for="AssignedTo"
+                                asp-items="ViewBag.AssignedTo"
+                                id="AssignedToDisplay"
+                                class="form-select"
+                                disabled>
+                        </select>
+
+                        <small class="text-muted">
+                            This follow-up will be assigned to your account.
+                        </small>
+                    }
+                    else
+                    {
+                        <select asp-for="AssignedTo"
+                                asp-items="ViewBag.AssignedTo"
+                                class="form-select">
+
+                            <option value="">Select User</option>
+
+                        </select>
+                    }
+
+                    <span asp-validation-for="AssignedTo"
+                          class="text-danger"></span>
+
+                </div>
+
+                <div class="mb-3">
+
+                    <label asp-for="Remarks"
+                           class="form-label"></label>
+
+                    <textarea asp-for="Remarks"
+                              class="form-control"
+                              rows="4"
+                              placeholder="Enter follow-up remarks"></textarea>
+
+                    <span asp-validation-for="Remarks"
+                          class="text-danger"></span>
+
+                </div>
+
+                <div class="d-flex gap-2 mt-3">
+
+                    <button type="submit"
+                            class="btn btn-primary">
+                        Schedule Follow-Up
+                    </button>
+
+                    <a asp-action="Index"
+                       class="btn btn-secondary">
+                        Back to List
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
 </div>
 
 @section Scripts {
-    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
 }

@@ -1,10 +1,10 @@
 @model IEnumerable<AcxiomCRM.Models.Customer>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Customers";
 }
 
-<h1>Index</h1>
+<h1>Customers</h1>
 
 <p>
     <a asp-action="Create">Create New</a>
@@ -15,14 +15,15 @@
         <input type="text"
                name="search"
                class="form-control"
-               placeholder="Search name, email or phone" />
+               value="@ViewBag.Search"
+               placeholder="Search name, email, phone or company" />
     </div>
 
     <div class="col-md-3">
         <select name="status" class="form-select">
             <option value="">All Statuses</option>
-            <option value="Active">Active</option>
-            <option value="Inactive">Inactive</option>
+            <option value="Active" selected="@(ViewBag.Status == "Active")">Active</option>
+            <option value="Inactive" selected="@(ViewBag.Status == "Inactive")">Inactive</option>
         </select>
     </div>
 
@@ -35,6 +36,7 @@
            class="btn btn-secondary">Reset</a>
     </div>
 </form>
+<div class="table-responsive">
 <table class="table">
     <thead>
         <tr>
@@ -124,10 +126,15 @@
             </td>
             <td>
                 <a asp-action="Edit" asp-route-id="@item.CustomerId">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.CustomerId">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.CustomerId">Delete</a>
+                <a asp-action="Details" asp-route-id="@item.CustomerId">Details</a>
+                @if (User.IsInRole("Admin"))
+                {
+                    <a asp-action="Delete" asp-route-id="@item.CustomerId"> | Delete</a>
+                }
             </td>
         </tr>
 }
     </tbody>
 </table>
+</div>
+

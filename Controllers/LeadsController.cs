@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -55,7 +54,7 @@ public class LeadsController : Controller
     }
 
     public async Task<IActionResult> Index(
-        string? search, string? status)
+        string? search, string? status, string? assignedTo, string? priority)
     {
         var query = await AllowedLeads();
 
@@ -64,11 +63,20 @@ public class LeadsController : Controller
             query = query.Where(x =>
                 x.LeadName.Contains(search) ||
                 x.Email.Contains(search) ||
-                x.Phone.Contains(search));
+                x.Phone.Contains(search) ||
+                (x.CompanyName != null && x.CompanyName.Contains(search)));
         }
 
         if (!string.IsNullOrWhiteSpace(status))
             query = query.Where(x => x.Status == status);
+
+        if (!string.IsNullOrWhiteSpace(assignedTo))
+            query = query.Where(x => x.AssignedTo == assignedTo);
+        if (!string.IsNullOrWhiteSpace(priority))
+            query = query.Where(x => x.Priority == priority);
+        await LoadUsers(assignedTo);
+        var owners = (SelectList)ViewBag.AssignedTo;
+        ViewBag.OwnerEmails = owners.ToDictionary(x => x.Value!, x => x.Text ?? x.Value!);
 
         return View(await query
             .OrderByDescending(x => x.CreatedDate)
@@ -82,7 +90,10 @@ public class LeadsController : Controller
         var lead = await query
             .FirstOrDefaultAsync(x => x.LeadId == id);
 
-        return lead == null ? NotFound() : View(lead);
+        if (lead == null) return NotFound();
+        ViewBag.OwnerEmail = await _context.Users.Where(x => x.Id == lead.AssignedTo)
+            .Select(x => x.Email).FirstOrDefaultAsync();
+        return View(lead);
     }
 
     public async Task<IActionResult> Create()
@@ -110,7 +121,7 @@ public class LeadsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
-        [Bind("LeadName,Email,Phone,CompanyName,Source,Status,ExpectedValue,AssignedTo")]
+        [Bind("LeadName,Email,Phone,CompanyName,Source,Status,ExpectedValue,AssignedTo,Priority,Notes")]
         Lead lead)
     {
         lead.LeadCode = Guid.NewGuid().ToString("N");
@@ -158,7 +169,7 @@ public class LeadsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
         int id,
-        [Bind("LeadId,LeadName,Email,Phone,CompanyName,Source,Status,ExpectedValue,AssignedTo")]
+        [Bind("LeadId,LeadName,Email,Phone,CompanyName,Source,Status,ExpectedValue,AssignedTo,Priority,Notes")]
         Lead input)
     {
         if (id != input.LeadId)
@@ -174,6 +185,9 @@ public class LeadsController : Controller
 
         if (lead.Status == "Converted")
             return BadRequest("Converted leads cannot be edited.");
+
+        if (!IsAllowedTransition(lead.Status, input.Status))
+            ModelState.AddModelError("Status", "This status transition is not allowed.");
 
         if (input.Status == "Converted")
         {
@@ -193,6 +207,8 @@ public class LeadsController : Controller
             lead.Phone = input.Phone;
             lead.CompanyName = input.CompanyName;
             lead.Source = input.Source;
+            lead.Priority = input.Priority;
+            lead.Notes = input.Notes;
             lead.Status = input.Status;
             lead.ExpectedValue = input.ExpectedValue;
             lead.AssignedTo = input.AssignedTo;
@@ -208,6 +224,19 @@ public class LeadsController : Controller
         await LoadUsers(input.AssignedTo);
 
         return View(input);
+    }
+
+    private static bool IsAllowedTransition(string current, string next)
+    {
+        if (current == next) return current != "Converted";
+        return current switch
+        {
+            "New" => next is "Contacted" or "Qualified" or "Lost",
+            "Contacted" => next is "Qualified" or "Lost",
+            "Qualified" => next is "Contacted" or "Lost",
+            "Lost" => next == "Contacted",
+            _ => false
+        };
     }
 
     [Authorize(Roles = "Admin")]
@@ -316,7 +345,8 @@ public async Task<IActionResult> ConvertToCustomer(int id)
             CreatedDate = DateTime.Now,
             CreatedBy = _access.GetUserId(User),
             AssignedTo = lead.AssignedTo,
-            Notes = "Converted from lead: " + lead.LeadCode
+            Notes = "Converted from lead: " + lead.LeadCode +
+                (string.IsNullOrWhiteSpace(lead.Notes) ? "" : "\n" + lead.Notes)
         };
 
         if (!TryValidateModel(customer))

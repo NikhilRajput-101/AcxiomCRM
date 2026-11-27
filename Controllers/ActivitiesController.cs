@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -73,49 +72,167 @@ public class ActivitiesController : Controller
             users = users.Where(x => ids.Contains(x.Id));
         }
 
+        var userList = await users
+            .OrderBy(x => x.Email)
+            .ToListAsync();
+
         ViewData["CustomerId"] = new SelectList(
-            await customers.ToListAsync(),
-            "CustomerId", "CustomerName",
+            await customers
+                .OrderBy(x => x.CustomerName)
+                .ToListAsync(),
+            "CustomerId",
+            "CustomerName",
             activity?.CustomerId);
 
         ViewData["LeadId"] = new SelectList(
-            await leads.ToListAsync(),
-            "LeadId", "LeadName",
+            await leads
+                .OrderBy(x => x.LeadName)
+                .ToListAsync(),
+            "LeadId",
+            "LeadName",
             activity?.LeadId);
 
         ViewData["AssignedTo"] = new SelectList(
-            await users.ToListAsync(),
-            "Id", "Email",
+            userList,
+            "Id",
+            "Email",
             activity?.AssignedTo);
+
+        ViewBag.UserEmails = userList.ToDictionary(
+            x => x.Id,
+            x => x.Email ?? x.UserName ?? x.Id);
+    }
+
+    private async Task LoadAssignedEmail(string? userId)
+    {
+        ViewBag.AssignedEmail = "Unassigned";
+
+        if (!string.IsNullOrWhiteSpace(userId))
+        {
+            ViewBag.AssignedEmail = await _context.Users
+                .Where(x => x.Id == userId)
+                .Select(x => x.Email)
+                .FirstOrDefaultAsync() ?? "Unknown User";
+        }
     }
 
     public async Task<IActionResult> Index(
-        string? search, string? type,
-        string? status, DateTime? date)
+        string? search,
+        string? type,
+        string? status,
+        string? assignedTo,
+        DateTime? date,
+        DateTime? fromDate,
+        DateTime? toDate,
+        int? customerId,
+        int? leadId,
+        bool overdue = false)
     {
         var query = await AllowedActivities();
 
+        await LoadDropdowns();
+
         if (!string.IsNullOrWhiteSpace(search))
         {
+            search = search.Trim();
+
             query = query.Where(x =>
                 x.Subject.Contains(search) ||
+                x.ActivityType.Contains(search) ||
+
                 (x.Description != null &&
-                 x.Description.Contains(search)));
+                 x.Description.Contains(search)) ||
+
+                (x.Customer != null &&
+                 x.Customer.CustomerName.Contains(search)) ||
+
+                (x.Lead != null &&
+                 x.Lead.LeadName.Contains(search)));
         }
 
         if (!string.IsNullOrWhiteSpace(type))
-            query = query.Where(x => x.ActivityType == type);
+        {
+            query = query.Where(x =>
+                x.ActivityType == type);
+        }
 
         if (!string.IsNullOrWhiteSpace(status))
-            query = query.Where(x => x.Status == status);
+        {
+            query = query.Where(x =>
+                x.Status == status);
+        }
+
+        if (!string.IsNullOrWhiteSpace(assignedTo))
+        {
+            query = query.Where(x =>
+                x.AssignedTo == assignedTo);
+        }
+
+        if (customerId.HasValue)
+        {
+            query = query.Where(x =>
+                x.CustomerId == customerId);
+        }
+
+        if (leadId.HasValue)
+        {
+            query = query.Where(x =>
+                x.LeadId == leadId);
+        }
 
         if (date.HasValue)
-            query = query.Where(x =>
-                x.ActivityDate.Date == date.Value.Date);
+        {
+            var selectedDate = date.Value.Date;
 
-        return View(await query
+            query = query.Where(x =>
+                x.ActivityDate.Date == selectedDate);
+        }
+
+        if (fromDate.HasValue &&
+            toDate.HasValue &&
+            fromDate.Value.Date > toDate.Value.Date)
+        {
+            ModelState.AddModelError("",
+                "From date cannot be later than To date.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(new List<Activity>());
+        }
+
+        if (fromDate.HasValue)
+        {
+            var start = fromDate.Value.Date;
+
+            query = query.Where(x =>
+                x.ActivityDate >= start);
+        }
+
+        if (toDate.HasValue)
+        {
+            var end = toDate.Value.Date;
+
+            query = query.Where(x =>
+                x.ActivityDate.Date <= end);
+        }
+
+        if (overdue)
+        {
+            var today = DateTime.Today;
+
+            query = query.Where(x =>
+                x.Status == "Pending" &&
+                x.ActivityDate < today);
+        }
+
+        var activities = await query
+            .AsNoTracking()
             .OrderByDescending(x => x.ActivityDate)
-            .ToListAsync());
+            .ThenByDescending(x => x.ActivityId)
+            .ToListAsync();
+
+        return View(activities);
     }
 
     public async Task<IActionResult> Details(int? id)
@@ -125,9 +242,12 @@ public class ActivitiesController : Controller
         var activity = await query.FirstOrDefaultAsync(
             x => x.ActivityId == id);
 
-        return activity == null
-            ? NotFound()
-            : View(activity);
+        if (activity == null)
+            return NotFound();
+
+        await LoadAssignedEmail(activity.AssignedTo);
+
+        return View(activity);
     }
 
     public async Task<IActionResult> Create()
@@ -154,6 +274,20 @@ public class ActivitiesController : Controller
                 "Select at least one customer or lead.");
         }
 
+        if (string.IsNullOrWhiteSpace(activity.Subject))
+        {
+            ModelState.AddModelError(
+                "Subject",
+                "Activity subject is required.");
+        }
+
+        if (activity.ActivityDate == default)
+        {
+            ModelState.AddModelError(
+                "ActivityDate",
+                "Select a valid activity date.");
+        }
+
         if (string.IsNullOrWhiteSpace(activity.AssignedTo) ||
             !await _context.Users.AnyAsync(x =>
                 x.Id == activity.AssignedTo) ||
@@ -161,7 +295,8 @@ public class ActivitiesController : Controller
                 User, activity.AssignedTo))
         {
             ModelState.AddModelError(
-                "AssignedTo", "Invalid user assignment.");
+                "AssignedTo",
+                "Invalid user assignment.");
         }
 
         if (activity.CustomerId.HasValue)
@@ -200,14 +335,16 @@ public class ActivitiesController : Controller
             .Contains(activity.ActivityType))
         {
             ModelState.AddModelError(
-                "ActivityType", "Invalid activity type.");
+                "ActivityType",
+                "Invalid activity type.");
         }
 
         if (!new[] { "Pending", "Completed", "Cancelled" }
             .Contains(activity.Status))
         {
             ModelState.AddModelError(
-                "Status", "Invalid activity status.");
+                "Status",
+                "Invalid activity status.");
         }
     }
 
@@ -221,14 +358,22 @@ public class ActivitiesController : Controller
             string.IsNullOrWhiteSpace(activity.AssignedTo))
         {
             activity.AssignedTo = _access.GetUserId(User);
+
+            ModelState.Remove(nameof(Activity.AssignedTo));
         }
+
+        activity.Subject = activity.Subject?.Trim() ?? "";
 
         await ValidateActivity(activity);
 
         if (ModelState.IsValid)
         {
             _context.Activities.Add(activity);
+
             await _context.SaveChangesAsync();
+
+            TempData["Success"] =
+                "Activity created successfully.";
 
             return RedirectToAction(nameof(Index));
         }
@@ -272,7 +417,13 @@ public class ActivitiesController : Controller
             return NotFound();
 
         if (User.IsInRole("SalesExecutive"))
+        {
             input.AssignedTo = activity.AssignedTo;
+
+            ModelState.Remove(nameof(Activity.AssignedTo));
+        }
+
+        input.Subject = input.Subject?.Trim() ?? "";
 
         await ValidateActivity(input);
 
@@ -288,6 +439,9 @@ public class ActivitiesController : Controller
             activity.Status = input.Status;
 
             await _context.SaveChangesAsync();
+
+            TempData["Success"] =
+                "Activity updated successfully.";
 
             return RedirectToAction(nameof(Index));
         }
@@ -305,9 +459,20 @@ public class ActivitiesController : Controller
             .Include(x => x.Lead)
             .FirstOrDefaultAsync(x => x.ActivityId == id);
 
-        return activity == null
-            ? NotFound()
-            : View(activity);
+        if (activity == null)
+            return NotFound();
+
+        if (activity.Status == "Cancelled")
+        {
+            TempData["Error"] =
+                "This activity is already cancelled.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        await LoadAssignedEmail(activity.AssignedTo);
+
+        return View(activity);
     }
 
     [HttpPost, ActionName("Delete")]
@@ -320,9 +485,20 @@ public class ActivitiesController : Controller
         if (activity == null)
             return NotFound();
 
+        if (activity.Status == "Cancelled")
+        {
+            TempData["Error"] =
+                "This activity is already cancelled.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
         activity.Status = "Cancelled";
 
         await _context.SaveChangesAsync();
+
+        TempData["Success"] =
+            "Activity cancelled successfully.";
 
         return RedirectToAction(nameof(Index));
     }

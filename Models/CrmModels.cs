@@ -1,4 +1,3 @@
-
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 
@@ -60,6 +59,12 @@ public class Lead
     [Required, RegularExpression("New|Contacted|Qualified|Lost|Converted")]
     public string Status { get; set; } = "New";
 
+    [Required, StringLength(10), RegularExpression("Low|Medium|High")]
+    public string Priority { get; set; } = "Medium";
+
+    [StringLength(2000)]
+    public string? Notes { get; set; }
+
     [Precision(18, 2)]
     [Range(typeof(decimal), "0", "999999999999")]
     public decimal ExpectedValue { get; set; }
@@ -82,13 +87,15 @@ public class Opportunity : IValidatableObject
     public Lead? Lead { get; set; }
 
     [Precision(18, 2)]
-    [Range(typeof(decimal), "0.01", "999999999999")]
+    [Range(typeof(decimal), "0.01", "999999999999",
+        ErrorMessage = "Amount must be greater than zero and within the allowed limit.")]
     public decimal Amount { get; set; }
 
     [Required, RegularExpression("Qualification|Proposal|Negotiation|Won|Lost")]
     public string Stage { get; set; } = "Qualification";
 
-    [Range(0, 100)]
+    [Range(0, 100,
+        ErrorMessage = "Probability must be between 0 and 100.")]
     public int Probability { get; set; }
 
     [DataType(DataType.Date)]
@@ -98,16 +105,22 @@ public class Opportunity : IValidatableObject
     public string Status { get; set; } = "Open";
 
     public DateTime CreatedDate { get; set; } = DateTime.Now;
+
     public string? AssignedTo { get; set; }
     public string? Source { get; set; }
     public string? Notes { get; set; }
 
-    public IEnumerable<ValidationResult> Validate(ValidationContext context)
+    public IEnumerable<ValidationResult> Validate(
+        ValidationContext context)
     {
-        if (Status == "Open" && ExpectedCloseDate.Date < DateTime.Today)
+        if (Stage != "Won" &&
+            Stage != "Lost" &&
+            ExpectedCloseDate.Date < DateTime.Today)
+        {
             yield return new ValidationResult(
-                "Expected close date cannot be in the past.",
+                "Expected close date cannot be in the past for open opportunities.",
                 new[] { nameof(ExpectedCloseDate) });
+        }
     }
 }
 

@@ -1,119 +1,470 @@
-
 @model IEnumerable<AcxiomCRM.Models.FollowUp>
 
 @{
-    ViewData["Title"] = "Follow-Ups";
+    ViewData["Title"] = "Follow-Up Management";
+
+    var today = DateTime.Today;
+
+    var total = Model.Count();
+
+    var planned = Model.Count(x => x.Status == "Planned");
+
+    var completed = Model.Count(x => x.Status == "Completed");
+
+    var missed = Model.Count(x => x.Status == "Missed");
+
+    var cancelled = Model.Count(x => x.Status == "Cancelled");
+
+    var overdue = Model.Count(x =>
+        x.Status == "Planned" &&
+        x.FollowUpDate.Date < today);
+
+    var userEmails =
+        ViewBag.UserEmails as Dictionary<string, string>
+        ?? new Dictionary<string, string>();
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="fw-bold">Follow-Ups</h2>
+
+    <div>
+        <h2 class="fw-bold">Follow-Up Management</h2>
+
+        <p class="text-muted mb-0">
+            Schedule, track and manage customer follow-ups
+        </p>
+    </div>
 
     <a asp-action="Create" class="btn btn-primary">
         + Schedule Follow-Up
     </a>
+
 </div>
 
-<form method="get" class="row g-2 mb-3">
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Success"]
+    </div>
+}
 
-    <div class="col-md-4">
-        <input name="search" class="form-control"
-               placeholder="Search subject or type" />
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["Error"]
+    </div>
+}
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-4 col-xl-2">
+        <div class="dashboard-card">
+            <p class="text-muted">Total Follow-Ups</p>
+            <h3>@total</h3>
+        </div>
     </div>
 
-    <div class="col-md-3">
-        <select name="status" class="form-select">
-            <option value="">All Statuses</option>
-            <option value="Planned">Planned</option>
-            <option value="Completed">Completed</option>
-            <option value="Missed">Missed</option>
-            <option value="Cancelled">Cancelled</option>
-        </select>
+    <div class="col-md-4 col-xl-2">
+        <div class="dashboard-card">
+            <p class="text-muted">Planned</p>
+            <h3 class="text-primary">@planned</h3>
+        </div>
     </div>
 
-    <div class="col-md-3">
-        <input type="date" name="date" class="form-control" />
+    <div class="col-md-4 col-xl-2">
+        <div class="dashboard-card">
+            <p class="text-muted">Completed</p>
+            <h3 class="text-success">@completed</h3>
+        </div>
     </div>
 
-    <div class="col-md-2">
-        <button type="submit" class="btn btn-primary">Search</button>
-        <a asp-action="Index" class="btn btn-secondary">Reset</a>
+    <div class="col-md-4 col-xl-2">
+        <div class="dashboard-card">
+            <p class="text-muted">Missed</p>
+            <h3 class="text-danger">@missed</h3>
+        </div>
     </div>
 
-</form>
+    <div class="col-md-4 col-xl-2">
+        <div class="dashboard-card">
+            <p class="text-muted">Cancelled</p>
+            <h3 class="text-secondary">@cancelled</h3>
+        </div>
+    </div>
 
-<div class="table-responsive">
-    <table class="table table-hover">
-        <thead>
-            <tr>
-                <th>Subject</th>
-                <th>Customer</th>
-                <th>Lead</th>
-                <th>Opportunity</th>
-                <th>Date</th>
-                <th>Type</th>
-                <th>Status</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
+    <div class="col-md-4 col-xl-2">
+        <div class="dashboard-card">
+            <p class="text-muted">Overdue</p>
+            <h3 class="text-warning">@overdue</h3>
+        </div>
+    </div>
 
-        <tbody>
-            @foreach (var item in Model)
-            {
+</div>
+
+<div class="dashboard-card mb-4">
+
+    <h5 class="fw-bold mb-3">Search and Filters</h5>
+
+    <div asp-validation-summary="All"
+         class="text-danger"></div>
+
+    <form method="get" class="row g-3">
+
+        <div class="col-md-4">
+
+            <label class="form-label">Search</label>
+
+            <input name="search"
+                   class="form-control"
+                   value="@Context.Request.Query["search"]"
+                   placeholder="Subject, customer, lead..." />
+
+        </div>
+
+        <div class="col-md-4">
+
+            <label class="form-label">Status</label>
+
+            <select name="status" class="form-select">
+
+                <option value="">All Statuses</option>
+
+                @foreach (var status in new[]
+                {
+                    "Planned",
+                    "Completed",
+                    "Missed",
+                    "Cancelled"
+                })
+                {
+                    <option value="@status"
+                            selected="@(Context.Request.Query["status"].ToString() == status)">
+                        @status
+                    </option>
+                }
+
+            </select>
+
+        </div>
+
+        <div class="col-md-4">
+
+            <label class="form-label">Follow-Up Type</label>
+
+            <select name="followUpType" class="form-select">
+
+                <option value="">All Types</option>
+
+                @foreach (var type in new[]
+                {
+                    "Call",
+                    "Meeting",
+                    "Email",
+                    "Task"
+                })
+                {
+                    <option value="@type"
+                            selected="@(Context.Request.Query["followUpType"].ToString() == type)">
+                        @type
+                    </option>
+                }
+
+            </select>
+
+        </div>
+
+        <div class="col-md-4">
+
+            <label class="form-label">Assigned User</label>
+
+            <select name="assignedTo" class="form-select">
+
+                <option value="">All Users</option>
+
+                @foreach (var user in userEmails)
+                {
+                    <option value="@user.Key"
+                            selected="@(Context.Request.Query["assignedTo"].ToString() == user.Key)">
+                        @user.Value
+                    </option>
+                }
+
+            </select>
+
+        </div>
+
+        <div class="col-md-4">
+
+            <label class="form-label">Customer</label>
+
+            <select name="customerId" class="form-select">
+
+                <option value="">All Customers</option>
+
+                @foreach (var customer in
+                    (Microsoft.AspNetCore.Mvc.Rendering.SelectList)ViewBag.CustomerId)
+                {
+                    <option value="@customer.Value"
+                            selected="@(Context.Request.Query["customerId"].ToString() == customer.Value)">
+                        @customer.Text
+                    </option>
+                }
+
+            </select>
+
+        </div>
+
+        <div class="col-md-4">
+
+            <label class="form-label">Lead</label>
+
+            <select name="leadId" class="form-select">
+
+                <option value="">All Leads</option>
+
+                @foreach (var lead in
+                    (Microsoft.AspNetCore.Mvc.Rendering.SelectList)ViewBag.LeadId)
+                {
+                    <option value="@lead.Value"
+                            selected="@(Context.Request.Query["leadId"].ToString() == lead.Value)">
+                        @lead.Text
+                    </option>
+                }
+
+            </select>
+
+        </div>
+
+        <div class="col-md-4">
+
+            <label class="form-label">Opportunity</label>
+
+            <select name="opportunityId" class="form-select">
+
+                <option value="">All Opportunities</option>
+
+                @foreach (var opportunity in
+                    (Microsoft.AspNetCore.Mvc.Rendering.SelectList)ViewBag.OpportunityId)
+                {
+                    <option value="@opportunity.Value"
+                            selected="@(Context.Request.Query["opportunityId"].ToString() == opportunity.Value)">
+                        @opportunity.Text
+                    </option>
+                }
+
+            </select>
+
+        </div>
+
+        <div class="col-md-4">
+
+            <label class="form-label">From Date</label>
+
+            <input type="date"
+                   name="fromDate"
+                   class="form-control"
+                   value="@Context.Request.Query["fromDate"]" />
+
+        </div>
+
+        <div class="col-md-4">
+
+            <label class="form-label">To Date</label>
+
+            <input type="date"
+                   name="toDate"
+                   class="form-control"
+                   value="@Context.Request.Query["toDate"]" />
+
+        </div>
+
+        <div class="col-md-12">
+
+            <div class="form-check">
+
+                <input type="checkbox"
+                       name="overdue"
+                       value="true"
+                       id="overdue"
+                       class="form-check-input"
+                       checked="@(Context.Request.Query["overdue"].ToString() == "true")" />
+
+                <label for="overdue" class="form-check-label">
+                    Show overdue follow-ups only
+                </label>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-12">
+
+            <button type="submit" class="btn btn-primary">
+                Apply Filters
+            </button>
+
+            <a asp-action="Index" class="btn btn-secondary">
+                Reset Filters
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+<div class="dashboard-card">
+
+    <div class="table-responsive">
+
+        <table class="table table-hover align-middle">
+
+            <thead>
                 <tr>
-                    <td>@item.Subject</td>
-                    <td>@(item.Customer?.CustomerName ?? "N/A")</td>
-                    <td>@(item.Lead?.LeadName ?? "N/A")</td>
-                    <td>@(item.Opportunity?.OpportunityName ?? "N/A")</td>
-                    <td>@item.FollowUpDate.ToString("dd MMM yyyy")</td>
-                    <td>@item.FollowUpType</td>
-
-                    <td>
-                        @if (item.Status == "Completed")
-                        {
-                            <span class="badge bg-success">Completed</span>
-                        }
-                        else if (item.Status == "Missed")
-                        {
-                            <span class="badge bg-danger">Missed</span>
-                        }
-                        else if (item.Status == "Cancelled")
-                        {
-                            <span class="badge bg-secondary">Cancelled</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-primary">Planned</span>
-                        }
-                    </td>
-
-                    <td>
-                        <a asp-action="Edit"
-                           asp-route-id="@item.FollowUpId"
-                           class="btn btn-sm btn-outline-primary">Edit</a>
-
-                        <a asp-action="Details"
-                           asp-route-id="@item.FollowUpId"
-                           class="btn btn-sm btn-outline-secondary">View</a>
-
-                        @if (User.IsInRole("Admin") &&
-                             item.Status != "Cancelled")
-                        {
-                            <a asp-action="Delete"
-                               asp-route-id="@item.FollowUpId"
-                               class="btn btn-sm btn-outline-danger">Cancel</a>
-                        }
-                    </td>
+                    <th>Subject</th>
+                    <th>Customer</th>
+                    <th>Lead</th>
+                    <th>Opportunity</th>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Assigned User</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                 </tr>
-            }
+            </thead>
 
-            @if (!Model.Any())
-            {
-                <tr>
-                    <td colspan="8" class="text-center text-muted py-4">
-                        No follow-ups found.
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+            <tbody>
+
+                @foreach (var item in Model)
+                {
+                    var isOverdue =
+                        item.Status == "Planned" &&
+                        item.FollowUpDate.Date < today;
+
+                    <tr>
+
+                        <td class="fw-semibold">
+                            @item.Subject
+                        </td>
+
+                        <td>
+                            @(item.Customer?.CustomerName ?? "N/A")
+                        </td>
+
+                        <td>
+                            @(item.Lead?.LeadName ?? "N/A")
+                        </td>
+
+                        <td>
+                            @(item.Opportunity?.OpportunityName ?? "N/A")
+                        </td>
+
+                        <td>
+
+                            @item.FollowUpDate.ToString("dd MMM yyyy")
+
+                            @if (isOverdue)
+                            {
+                                <div class="text-danger small">
+                                    @((today - item.FollowUpDate.Date).Days)
+                                    day(s) overdue
+                                </div>
+                            }
+
+                        </td>
+
+                        <td>@item.FollowUpType</td>
+
+                        <td>
+
+                            @(item.AssignedTo != null &&
+                              userEmails.ContainsKey(item.AssignedTo)
+                                ? userEmails[item.AssignedTo]
+                                : "Unassigned / Unknown")
+
+                        </td>
+
+                        <td>
+
+                            @if (item.Status == "Completed")
+                            {
+                                <span class="badge bg-success">
+                                    Completed
+                                </span>
+                            }
+                            else if (item.Status == "Missed")
+                            {
+                                <span class="badge bg-danger">
+                                    Missed
+                                </span>
+                            }
+                            else if (item.Status == "Cancelled")
+                            {
+                                <span class="badge bg-secondary">
+                                    Cancelled
+                                </span>
+                            }
+                            else if (isOverdue)
+                            {
+                                <span class="badge bg-warning text-dark">
+                                    Overdue
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-primary">
+                                    Planned
+                                </span>
+                            }
+
+                        </td>
+
+                        <td>
+
+                            <div class="d-flex flex-wrap gap-1">
+
+                                <a asp-action="Edit"
+                                   asp-route-id="@item.FollowUpId"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Edit
+                                </a>
+
+                                <a asp-action="Details"
+                                   asp-route-id="@item.FollowUpId"
+                                   class="btn btn-sm btn-outline-secondary">
+                                    View
+                                </a>
+
+                                @if (User.IsInRole("Admin") &&
+                                     item.Status != "Cancelled")
+                                {
+                                    <a asp-action="Delete"
+                                       asp-route-id="@item.FollowUpId"
+                                       class="btn btn-sm btn-outline-danger">
+                                        Cancel
+                                    </a>
+                                }
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+                }
+
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="9"
+                            class="text-center text-muted py-4">
+                            No follow-ups found.
+                        </td>
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
 </div>

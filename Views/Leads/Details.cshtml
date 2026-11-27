@@ -1,107 +1,40 @@
-
 @model AcxiomCRM.Models.Lead
-
-@{
-    ViewData["Title"] = "Lead Details";
-}
-
+@{ ViewData["Title"] = "Lead Details"; }
 <h2 class="fw-bold">Lead Details</h2>
-
-<p class="text-muted">
-    View lead information and conversion status
-</p>
-
-@if (Model.Status == "Converted")
-{
-    <div class="alert alert-success">
-        This lead has already been converted into a customer.
-    </div>
+<div class="dashboard-card">
+<dl class="row">
+<dt class="col-sm-3">@Html.DisplayNameFor(x => x.LeadCode)</dt>
+<dd class="col-sm-9">@Html.DisplayFor(x => x.LeadCode)</dd>
+<dt class="col-sm-3">@Html.DisplayNameFor(x => x.LeadName)</dt>
+<dd class="col-sm-9">@Html.DisplayFor(x => x.LeadName)</dd>
+<dt class="col-sm-3">@Html.DisplayNameFor(x => x.Email)</dt>
+<dd class="col-sm-9">@Html.DisplayFor(x => x.Email)</dd>
+<dt class="col-sm-3">@Html.DisplayNameFor(x => x.Phone)</dt>
+<dd class="col-sm-9">@Html.DisplayFor(x => x.Phone)</dd>
+<dt class="col-sm-3">@Html.DisplayNameFor(x => x.CompanyName)</dt>
+<dd class="col-sm-9">@Html.DisplayFor(x => x.CompanyName)</dd>
+<dt class="col-sm-3">@Html.DisplayNameFor(x => x.Source)</dt>
+<dd class="col-sm-9">@Html.DisplayFor(x => x.Source)</dd>
+<dt class="col-sm-3">@Html.DisplayNameFor(x => x.Status)</dt>
+<dd class="col-sm-9">@Html.DisplayFor(x => x.Status)</dd>
+<dt class="col-sm-3">@Html.DisplayNameFor(x => x.Priority)</dt>
+<dd class="col-sm-9">@Html.DisplayFor(x => x.Priority)</dd>
+<dt class="col-sm-3">@Html.DisplayNameFor(x => x.ExpectedValue)</dt>
+<dd class="col-sm-9">@Html.DisplayFor(x => x.ExpectedValue)</dd>
+<dt class="col-sm-3">@Html.DisplayNameFor(x => x.CreatedDate)</dt>
+<dd class="col-sm-9">@Html.DisplayFor(x => x.CreatedDate)</dd>
+<dt class="col-sm-3">@Html.DisplayNameFor(x => x.Notes)</dt>
+<dd class="col-sm-9">@Html.DisplayFor(x => x.Notes)</dd>
+<dt class="col-sm-3">Assigned User</dt><dd class="col-sm-9">@(ViewBag.OwnerEmail ?? "N/A")</dd>
+</dl>
+<div class="d-flex gap-2">
+@if (Model.Status != "Converted") {
+<a asp-action="Edit" asp-route-id="@Model.LeadId" class="btn btn-primary">Edit</a>
 }
-
-<div class="dashboard-card mt-3">
-
-    <dl class="row">
-
-        <dt class="col-sm-3">Lead Code</dt>
-        <dd class="col-sm-9">@Model.LeadCode</dd>
-
-        <dt class="col-sm-3">Lead Name</dt>
-        <dd class="col-sm-9">@Model.LeadName</dd>
-
-        <dt class="col-sm-3">Email</dt>
-        <dd class="col-sm-9">@Model.Email</dd>
-
-        <dt class="col-sm-3">Phone</dt>
-        <dd class="col-sm-9">@Model.Phone</dd>
-
-        <dt class="col-sm-3">Company</dt>
-        <dd class="col-sm-9">
-            @(Model.CompanyName ?? "N/A")
-        </dd>
-
-        <dt class="col-sm-3">Source</dt>
-        <dd class="col-sm-9">
-            @(Model.Source ?? "N/A")
-        </dd>
-
-        <dt class="col-sm-3">Status</dt>
-        <dd class="col-sm-9">@Model.Status</dd>
-
-        <dt class="col-sm-3">Expected Value</dt>
-        <dd class="col-sm-9">
-            ₹@Model.ExpectedValue.ToString("N2")
-        </dd>
-
-        <dt class="col-sm-3">Created Date</dt>
-        <dd class="col-sm-9">
-            @Model.CreatedDate.ToString("dd MMM yyyy")
-        </dd>
-
-        <dt class="col-sm-3">Assigned User ID</dt>
-        <dd class="col-sm-9">
-            @(Model.AssignedTo ?? "Not Assigned")
-        </dd>
-
-    </dl>
-
-    <div class="d-flex flex-wrap gap-2">
-
-        @if (Model.Status != "Converted")
-        {
-            <a asp-action="Edit"
-               asp-route-id="@Model.LeadId"
-               class="btn btn-primary">
-                Edit Lead
-            </a>
-        }
-
-        @if (Model.Status == "Qualified")
-        {
-            <form asp-action="ConvertToCustomer"
-                  asp-route-id="@Model.LeadId"
-                  method="post"
-                  onsubmit="return confirm('Convert this lead into a customer?');">
-
-                <button type="submit" class="btn btn-success">
-                    Convert to Customer
-                </button>
-
-            </form>
-        }
-
-        <a asp-action="Index" class="btn btn-secondary">
-            Back to Leads
-        </a>
-
-        @if (Model.Status == "Converted")
-        {
-            <a asp-controller="Customers"
-               asp-action="Index"
-               class="btn btn-outline-success">
-                View Customers
-            </a>
-        }
-
-    </div>
-
-</div>
+@if (Model.Status == "Qualified") {
+<form asp-action="ConvertToCustomer" asp-route-id="@Model.LeadId" method="post" onsubmit="return confirm('Convert this lead into a customer?');">
+<button class="btn btn-success" type="submit">Convert</button>
+</form>
+}
+<a asp-action="Index" class="btn btn-secondary">Back to List</a>
+</div></div>

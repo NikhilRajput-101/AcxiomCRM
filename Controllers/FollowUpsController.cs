@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -98,49 +97,153 @@ public class FollowUpsController : Controller
             users = users.Where(x => ids.Contains(x.Id));
         }
 
+        var userList = await users
+            .OrderBy(x => x.Email)
+            .ToListAsync();
+
         ViewData["CustomerId"] = new SelectList(
-            await customers.ToListAsync(),
-            "CustomerId", "CustomerName",
+            await customers.OrderBy(x => x.CustomerName).ToListAsync(),
+            "CustomerId",
+            "CustomerName",
             followUp?.CustomerId);
 
         ViewData["LeadId"] = new SelectList(
-            await leads.ToListAsync(),
-            "LeadId", "LeadName",
+            await leads.OrderBy(x => x.LeadName).ToListAsync(),
+            "LeadId",
+            "LeadName",
             followUp?.LeadId);
 
         ViewData["OpportunityId"] = new SelectList(
-            await opportunities.ToListAsync(),
-            "OpportunityId", "OpportunityName",
+            await opportunities.OrderBy(x => x.OpportunityName).ToListAsync(),
+            "OpportunityId",
+            "OpportunityName",
             followUp?.OpportunityId);
 
         ViewData["AssignedTo"] = new SelectList(
-            await users.ToListAsync(),
-            "Id", "Email",
+            userList,
+            "Id",
+            "Email",
             followUp?.AssignedTo);
+
+        ViewBag.UserEmails = userList.ToDictionary(
+            x => x.Id,
+            x => x.Email ?? x.UserName ?? x.Id);
+    }
+
+    private async Task LoadAssignedEmail(string? userId)
+    {
+        ViewBag.AssignedEmail = "Unassigned";
+
+        if (!string.IsNullOrWhiteSpace(userId))
+        {
+            ViewBag.AssignedEmail = await _context.Users
+                .Where(x => x.Id == userId)
+                .Select(x => x.Email)
+                .FirstOrDefaultAsync() ?? "Unknown User";
+        }
     }
 
     public async Task<IActionResult> Index(
-        string? search, string? status, DateTime? date)
+        string? search,
+        string? status,
+        string? assignedTo,
+        string? followUpType,
+        DateTime? date,
+        DateTime? fromDate,
+        DateTime? toDate,
+        int? customerId,
+        int? leadId,
+        int? opportunityId,
+        bool overdue = false)
     {
         var query = await AllowedFollowUps();
 
+        await LoadDropdowns();
+
         if (!string.IsNullOrWhiteSpace(search))
         {
+            search = search.Trim();
+
             query = query.Where(x =>
                 x.Subject.Contains(search) ||
-                x.FollowUpType.Contains(search));
+                x.FollowUpType.Contains(search) ||
+                (x.Customer != null &&
+                 x.Customer.CustomerName.Contains(search)) ||
+                (x.Lead != null &&
+                 x.Lead.LeadName.Contains(search)) ||
+                (x.Opportunity != null &&
+                 x.Opportunity.OpportunityName.Contains(search)));
         }
 
         if (!string.IsNullOrWhiteSpace(status))
             query = query.Where(x => x.Status == status);
 
-        if (date.HasValue)
-            query = query.Where(x =>
-                x.FollowUpDate.Date == date.Value.Date);
+        if (!string.IsNullOrWhiteSpace(assignedTo))
+            query = query.Where(x => x.AssignedTo == assignedTo);
 
-        return View(await query
+        if (!string.IsNullOrWhiteSpace(followUpType))
+            query = query.Where(x => x.FollowUpType == followUpType);
+
+        if (customerId.HasValue)
+            query = query.Where(x => x.CustomerId == customerId);
+
+        if (leadId.HasValue)
+            query = query.Where(x => x.LeadId == leadId);
+
+        if (opportunityId.HasValue)
+            query = query.Where(x => x.OpportunityId == opportunityId);
+
+        if (date.HasValue)
+        {
+            var selectedDate = date.Value.Date;
+
+            query = query.Where(x =>
+                x.FollowUpDate.Date == selectedDate);
+        }
+
+        if (fromDate.HasValue &&
+            toDate.HasValue &&
+            fromDate.Value.Date > toDate.Value.Date)
+        {
+            ModelState.AddModelError("",
+                "From date cannot be later than To date.");
+        }
+
+        if (!ModelState.IsValid)
+            return View(new List<FollowUp>());
+
+        if (fromDate.HasValue)
+        {
+            var start = fromDate.Value.Date;
+
+            query = query.Where(x =>
+                x.FollowUpDate >= start);
+        }
+
+        if (toDate.HasValue)
+        {
+            var end = toDate.Value.Date;
+
+            query = query.Where(x =>
+                x.FollowUpDate.Date <= end);
+        }
+
+        if (overdue)
+        {
+            var today = DateTime.Today;
+
+            query = query.Where(x =>
+                x.Status == "Planned" &&
+                x.FollowUpDate < today);
+        }
+
+        var followUps = await query
+            .AsNoTracking()
             .OrderBy(x => x.FollowUpDate)
-            .ToListAsync());
+            .ThenBy(x => x.FollowUpId)
+            .ToListAsync();
+
+        return View(followUps);
     }
 
     public async Task<IActionResult> Details(int? id)
@@ -150,9 +253,12 @@ public class FollowUpsController : Controller
         var followUp = await query.FirstOrDefaultAsync(
             x => x.FollowUpId == id);
 
-        return followUp == null
-            ? NotFound()
-            : View(followUp);
+        if (followUp == null)
+            return NotFound();
+
+        await LoadAssignedEmail(followUp.AssignedTo);
+
+        return View(followUp);
     }
 
     public async Task<IActionResult> Create()
@@ -171,7 +277,8 @@ public class FollowUpsController : Controller
     }
 
     private async Task ValidateFollowUp(
-        FollowUp followUp, bool isCreate)
+        FollowUp followUp,
+        bool isCreate)
     {
         if (followUp.CustomerId == null &&
             followUp.LeadId == null &&
@@ -196,7 +303,8 @@ public class FollowUpsController : Controller
                 User, followUp.AssignedTo))
         {
             ModelState.AddModelError(
-                "AssignedTo", "Invalid user assignment.");
+                "AssignedTo",
+                "Invalid user assignment.");
         }
 
         if (followUp.CustomerId.HasValue)
@@ -210,7 +318,8 @@ public class FollowUpsController : Controller
                 customer.AssignedTo != followUp.AssignedTo)
             {
                 ModelState.AddModelError(
-                    "CustomerId", "Invalid customer selection or assignment.");
+                    "CustomerId",
+                    "Invalid customer selection or assignment.");
             }
         }
 
@@ -225,7 +334,8 @@ public class FollowUpsController : Controller
                 lead.AssignedTo != followUp.AssignedTo)
             {
                 ModelState.AddModelError(
-                    "LeadId", "Invalid lead selection or assignment.");
+                    "LeadId",
+                    "Invalid lead selection or assignment.");
             }
         }
 
@@ -248,7 +358,8 @@ public class FollowUpsController : Controller
                   opportunity.Lead.AssignedTo != followUp.AssignedTo)))
             {
                 ModelState.AddModelError(
-                    "OpportunityId", "Invalid opportunity selection or assignment.");
+                    "OpportunityId",
+                    "Invalid opportunity selection or assignment.");
             }
             else
             {
@@ -274,7 +385,16 @@ public class FollowUpsController : Controller
             .Contains(followUp.FollowUpType))
         {
             ModelState.AddModelError(
-                "FollowUpType", "Invalid follow-up type.");
+                "FollowUpType",
+                "Invalid follow-up type.");
+        }
+
+        if (!new[] { "Planned", "Completed", "Missed", "Cancelled" }
+            .Contains(followUp.Status))
+        {
+            ModelState.AddModelError(
+                "Status",
+                "Invalid follow-up status.");
         }
     }
 
@@ -285,6 +405,8 @@ public class FollowUpsController : Controller
         FollowUp followUp)
     {
         followUp.Status = "Planned";
+
+        ModelState.Remove(nameof(FollowUp.Status));
 
         if (User.IsInRole("SalesExecutive") ||
             string.IsNullOrWhiteSpace(followUp.AssignedTo))
@@ -297,7 +419,11 @@ public class FollowUpsController : Controller
         if (ModelState.IsValid)
         {
             _context.FollowUps.Add(followUp);
+
             await _context.SaveChangesAsync();
+
+            TempData["Success"] =
+                "Follow-up scheduled successfully.";
 
             return RedirectToAction(nameof(Index));
         }
@@ -345,6 +471,16 @@ public class FollowUpsController : Controller
 
         await ValidateFollowUp(input, false);
 
+        if (input.Status == "Planned" &&
+            input.FollowUpDate.Date < DateTime.Today &&
+            (input.FollowUpDate.Date != followUp.FollowUpDate.Date ||
+             followUp.Status != "Planned"))
+        {
+            ModelState.AddModelError(
+                "FollowUpDate",
+                "A rescheduled follow-up cannot have a past date.");
+        }
+
         if (ModelState.IsValid)
         {
             followUp.CustomerId = input.CustomerId;
@@ -358,6 +494,9 @@ public class FollowUpsController : Controller
             followUp.AssignedTo = input.AssignedTo;
 
             await _context.SaveChangesAsync();
+
+            TempData["Success"] =
+                "Follow-up updated successfully.";
 
             return RedirectToAction(nameof(Index));
         }
@@ -376,9 +515,20 @@ public class FollowUpsController : Controller
             .Include(x => x.Opportunity)
             .FirstOrDefaultAsync(x => x.FollowUpId == id);
 
-        return followUp == null
-            ? NotFound()
-            : View(followUp);
+        if (followUp == null)
+            return NotFound();
+
+        if (followUp.Status == "Cancelled")
+        {
+            TempData["Error"] =
+                "This follow-up is already cancelled.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        await LoadAssignedEmail(followUp.AssignedTo);
+
+        return View(followUp);
     }
 
     [HttpPost, ActionName("Delete")]
@@ -391,9 +541,20 @@ public class FollowUpsController : Controller
         if (followUp == null)
             return NotFound();
 
+        if (followUp.Status == "Cancelled")
+        {
+            TempData["Error"] =
+                "This follow-up is already cancelled.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
         followUp.Status = "Cancelled";
 
         await _context.SaveChangesAsync();
+
+        TempData["Success"] =
+            "Follow-up cancelled successfully.";
 
         return RedirectToAction(nameof(Index));
     }

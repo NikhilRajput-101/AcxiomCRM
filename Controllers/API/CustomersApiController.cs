@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Identity;
@@ -54,13 +53,51 @@ public class CustomersApiController : ControllerBase
             x.CompanyName,
             x.Status,
             x.AssignedTo,
-            x.CreatedDate);
+            x.CreatedDate,
+            x.Address,
+            x.City,
+            x.State,
+            x.Notes);
+    }
+
+    private async Task<bool> HasRelatedRecords(int id)
+    {
+        return await _context.Opportunities
+                   .AnyAsync(x => x.CustomerId == id)
+
+               || await _context.FollowUps
+                   .AnyAsync(x => x.CustomerId == id)
+
+               || await _context.Activities
+                   .AnyAsync(x => x.CustomerId == id);
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll(
+        string? search,
+        string? status)
     {
         var query = await AllowedCustomers();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            search = search.Trim();
+
+            query = query.Where(x =>
+                x.CustomerName.Contains(search) ||
+                x.Email.Contains(search) ||
+                x.Phone.Contains(search) ||
+                (x.CompanyName != null &&
+                 x.CompanyName.Contains(search)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            if (!new[] { "Active", "Inactive" }.Contains(status))
+                return BadRequest("Invalid customer status.");
+
+            query = query.Where(x => x.Status == status);
+        }
 
         var customers = await query
             .AsNoTracking()
@@ -88,9 +125,12 @@ public class CustomersApiController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create(CustomerDto dto)
     {
-        var assignedTo = User.IsInRole("SalesExecutive")
-            ? _access.GetUserId(User)
-            : dto.AssignedTo ?? _access.GetUserId(User);
+        var assignedTo =
+            User.IsInRole("SalesExecutive") ||
+            string.IsNullOrWhiteSpace(dto.AssignedTo)
+
+                ? _access.GetUserId(User)
+                : dto.AssignedTo;
 
         if (await _users.FindByIdAsync(assignedTo) == null)
             return BadRequest("Invalid assigned user.");
@@ -98,8 +138,17 @@ public class CustomersApiController : ControllerBase
         if (!await _access.CanAccessAsync(User, assignedTo))
             return Forbid();
 
+        if (dto.Status == "Inactive" &&
+            !User.IsInRole("Admin"))
+        {
+            return Forbid();
+        }
+
+        var email = dto.Email.Trim();
+        var phone = dto.Phone.Trim();
+
         if (await _context.Customers.AnyAsync(x =>
-            x.Email == dto.Email || x.Phone == dto.Phone))
+            x.Email == email || x.Phone == phone))
         {
             return Conflict("Email or phone already exists.");
         }
@@ -107,9 +156,9 @@ public class CustomersApiController : ControllerBase
         var customer = new Customer
         {
             CustomerCode = Guid.NewGuid().ToString("N"),
-            CustomerName = dto.CustomerName,
-            Email = dto.Email,
-            Phone = dto.Phone,
+            CustomerName = dto.CustomerName.Trim(),
+            Email = email,
+            Phone = phone,
             CompanyName = dto.CompanyName,
             Address = dto.Address,
             City = dto.City,
@@ -130,7 +179,7 @@ public class CustomersApiController : ControllerBase
         catch (DbUpdateException)
         {
             if (await _context.Customers.AnyAsync(x =>
-                x.Email == dto.Email || x.Phone == dto.Phone))
+                x.Email == email || x.Phone == phone))
             {
                 return Conflict("Duplicate customer.");
             }
@@ -146,7 +195,8 @@ public class CustomersApiController : ControllerBase
 
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(
-        int id, CustomerDto dto)
+        int id,
+        CustomerDto dto)
     {
         var query = await AllowedCustomers();
 
@@ -158,7 +208,9 @@ public class CustomersApiController : ControllerBase
 
         var assignedTo = User.IsInRole("SalesExecutive")
             ? customer.AssignedTo
-            : dto.AssignedTo ?? customer.AssignedTo;
+            : string.IsNullOrWhiteSpace(dto.AssignedTo)
+                ? customer.AssignedTo
+                : dto.AssignedTo;
 
         if (string.IsNullOrWhiteSpace(assignedTo) ||
             await _users.FindByIdAsync(assignedTo) == null)
@@ -169,16 +221,40 @@ public class CustomersApiController : ControllerBase
         if (!await _access.CanAccessAsync(User, assignedTo))
             return Forbid();
 
+        if (customer.Status != dto.Status &&
+            !User.IsInRole("Admin"))
+        {
+            return Forbid();
+        }
+
+        if (customer.Status != "Inactive" &&
+            dto.Status == "Inactive" &&
+            await HasRelatedRecords(id))
+        {
+            return Conflict(
+                "Customer cannot be deactivated because related records exist.");
+        }
+
+        if (customer.AssignedTo != assignedTo &&
+            await HasRelatedRecords(id))
+        {
+            return Conflict(
+                "Customer ownership cannot be changed while related records exist.");
+        }
+
+        var email = dto.Email.Trim();
+        var phone = dto.Phone.Trim();
+
         if (await _context.Customers.AnyAsync(x =>
             x.CustomerId != id &&
-            (x.Email == dto.Email || x.Phone == dto.Phone)))
+            (x.Email == email || x.Phone == phone)))
         {
             return Conflict("Email or phone already exists.");
         }
 
-        customer.CustomerName = dto.CustomerName;
-        customer.Email = dto.Email;
-        customer.Phone = dto.Phone;
+        customer.CustomerName = dto.CustomerName.Trim();
+        customer.Email = email;
+        customer.Phone = phone;
         customer.CompanyName = dto.CompanyName;
         customer.Address = dto.Address;
         customer.City = dto.City;
@@ -195,7 +271,7 @@ public class CustomersApiController : ControllerBase
         {
             if (await _context.Customers.AnyAsync(x =>
                 x.CustomerId != id &&
-                (x.Email == dto.Email || x.Phone == dto.Phone)))
+                (x.Email == email || x.Phone == phone)))
             {
                 return Conflict("Duplicate customer.");
             }
@@ -214,6 +290,15 @@ public class CustomersApiController : ControllerBase
 
         if (customer == null)
             return NotFound();
+
+        if (customer.Status == "Inactive")
+            return NoContent();
+
+        if (await HasRelatedRecords(id))
+        {
+            return Conflict(
+                "Customer cannot be deactivated because related records exist.");
+        }
 
         customer.Status = "Inactive";
 

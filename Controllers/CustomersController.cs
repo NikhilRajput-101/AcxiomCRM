@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc; 
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using AcxiomCRM.Data;
@@ -57,13 +57,17 @@ public class CustomersController : Controller
         string? search, string? status)
     {
         var query = await AllowedCustomers();
+        search = search?.Trim();
+        ViewBag.Search = search;
+        ViewBag.Status = status;
 
         if (!string.IsNullOrWhiteSpace(search))
         {
             query = query.Where(x =>
                 x.CustomerName.Contains(search) ||
                 x.Email.Contains(search) ||
-                x.Phone.Contains(search));
+                x.Phone.Contains(search) ||
+                (x.CompanyName != null && x.CompanyName.Contains(search)));
         }
 
         if (!string.IsNullOrWhiteSpace(status))
@@ -81,9 +85,36 @@ public class CustomersController : Controller
         var customer = await query
             .FirstOrDefaultAsync(x => x.CustomerId == id);
 
-        return customer == null
-            ? NotFound()
-            : View(customer);
+        if (customer == null)
+            return NotFound();
+
+        var opportunities = _context.Opportunities.AsNoTracking()
+            .Where(x => x.CustomerId == customer.CustomerId);
+        var followUps = _context.FollowUps.AsNoTracking()
+            .Where(x => x.CustomerId == customer.CustomerId ||
+                (x.Opportunity != null && x.Opportunity.CustomerId == customer.CustomerId));
+        var activities = _context.Activities.AsNoTracking()
+            .Where(x => x.CustomerId == customer.CustomerId);
+
+        if (!User.IsInRole("Admin"))
+        {
+            var ids = await _access.GetAllowedUserIdsAsync(User);
+            opportunities = opportunities.Where(x => x.AssignedTo != null && ids.Contains(x.AssignedTo) &&
+                (x.LeadId == null || (x.Lead != null && x.Lead.AssignedTo != null && ids.Contains(x.Lead.AssignedTo))));
+            followUps = followUps.Where(x => x.AssignedTo != null && ids.Contains(x.AssignedTo) &&
+                (x.CustomerId == null || (x.Customer != null && x.Customer.AssignedTo != null && ids.Contains(x.Customer.AssignedTo))) &&
+                (x.LeadId == null || (x.Lead != null && x.Lead.AssignedTo != null && ids.Contains(x.Lead.AssignedTo))) &&
+                (x.OpportunityId == null || (x.Opportunity != null && x.Opportunity.AssignedTo != null && ids.Contains(x.Opportunity.AssignedTo) &&
+                    x.Opportunity.Customer != null && x.Opportunity.Customer.AssignedTo != null && ids.Contains(x.Opportunity.Customer.AssignedTo) &&
+                    (x.Opportunity.LeadId == null || (x.Opportunity.Lead != null && x.Opportunity.Lead.AssignedTo != null && ids.Contains(x.Opportunity.Lead.AssignedTo))))));
+            activities = activities.Where(x => x.AssignedTo != null && ids.Contains(x.AssignedTo) &&
+                (x.LeadId == null || (x.Lead != null && x.Lead.AssignedTo != null && ids.Contains(x.Lead.AssignedTo))));
+        }
+
+        ViewBag.Opportunities = await opportunities.OrderByDescending(x => x.CreatedDate).ToListAsync();
+        ViewBag.FollowUps = await followUps.OrderByDescending(x => x.FollowUpDate).ToListAsync();
+        ViewBag.Activities = await activities.OrderByDescending(x => x.ActivityDate).ToListAsync();
+        return View(customer);
     }
 
     public async Task<IActionResult> Create()

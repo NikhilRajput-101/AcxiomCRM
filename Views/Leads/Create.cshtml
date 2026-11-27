@@ -9,14 +9,9 @@
 <h4>Lead</h4>
 <hr />
 <div class="row">
-    <div class="col-md-4">
-        <form asp-action="Create">
+    <div class="col-md-8">
+        <form asp-action="Create" method="post">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <div class="form-group">
-                <label asp-for="LeadCode" class="control-label"></label>
-                <input asp-for="LeadCode" class="form-control" />
-                <span asp-validation-for="LeadCode" class="text-danger"></span>
-            </div>
             <div class="form-group">
                 <label asp-for="LeadName" class="control-label"></label>
                 <input asp-for="LeadName" class="form-control" />
@@ -43,19 +38,9 @@
                 <span asp-validation-for="Source" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="Status" class="control-label"></label>
-                <input asp-for="Status" class="form-control" />
-                <span asp-validation-for="Status" class="text-danger"></span>
-            </div>
-            <div class="form-group">
                 <label asp-for="ExpectedValue" class="control-label"></label>
                 <input asp-for="ExpectedValue" class="form-control" />
                 <span asp-validation-for="ExpectedValue" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="CreatedDate" class="control-label"></label>
-                <input asp-for="CreatedDate" class="form-control" />
-                <span asp-validation-for="CreatedDate" class="text-danger"></span>
             </div>
             <div class="form-group">
                 <label asp-for="AssignedTo" class="control-label"></label>
@@ -66,7 +51,19 @@
 </select>
                 <span asp-validation-for="AssignedTo" class="text-danger"></span>
             </div>
-            <div class="form-group">
+            <div class="form-group mb-3">
+    <label asp-for="Priority"></label>
+    <select asp-for="Priority" class="form-select">
+        <option>Low</option><option>Medium</option><option>High</option>
+    </select>
+    <span asp-validation-for="Priority" class="text-danger"></span>
+</div>
+<div class="form-group mb-3">
+    <label asp-for="Notes"></label>
+    <textarea asp-for="Notes" class="form-control" rows="4"></textarea>
+    <span asp-validation-for="Notes" class="text-danger"></span>
+</div>
+<div class="form-group">
                 <input type="submit" value="Create" class="btn btn-primary" />
             </div>
         </form>

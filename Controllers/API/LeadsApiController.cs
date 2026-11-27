@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Identity;
@@ -29,6 +28,21 @@ public class LeadsApiController : ControllerBase
         _users = users;
     }
 
+    private async Task<IQueryable<Lead>> AllowedLeads()
+    {
+        var query = _context.Leads.AsQueryable();
+
+        if (User.IsInRole("Admin"))
+            return query;
+
+        var ids = await _access
+            .GetAllowedUserIdsAsync(User);
+
+        return query.Where(x =>
+            x.AssignedTo != null &&
+            ids.Contains(x.AssignedTo));
+    }
+
     private static LeadResponseDto Map(Lead x)
     {
         return new LeadResponseDto(
@@ -40,22 +54,72 @@ public class LeadsApiController : ControllerBase
             x.Source,
             x.Status,
             x.ExpectedValue,
-            x.AssignedTo);
+            x.AssignedTo,
+            x.CompanyName,
+            x.Priority,
+            x.Notes,
+            x.CreatedDate);
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll(
+        string? search,
+        string? status,
+        string? priority,
+        string? assignedTo)
     {
-        var query = _context.Leads.AsQueryable();
+        var query = await AllowedLeads();
 
-        if (!User.IsInRole("Admin"))
+        if (!string.IsNullOrWhiteSpace(search))
         {
-            var ids = await _access
-                .GetAllowedUserIdsAsync(User);
+            search = search.Trim();
 
             query = query.Where(x =>
-                x.AssignedTo != null &&
-                ids.Contains(x.AssignedTo));
+                x.LeadName.Contains(search) ||
+                x.Email.Contains(search) ||
+                x.Phone.Contains(search) ||
+                (x.CompanyName != null &&
+                 x.CompanyName.Contains(search)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            if (!new[]
+            {
+                "New",
+                "Contacted",
+                "Qualified",
+                "Lost",
+                "Converted"
+            }.Contains(status))
+            {
+                return BadRequest("Invalid lead status.");
+            }
+
+            query = query.Where(x =>
+                x.Status == status);
+        }
+
+        if (!string.IsNullOrWhiteSpace(priority))
+        {
+            if (!new[]
+            {
+                "Low",
+                "Medium",
+                "High"
+            }.Contains(priority))
+            {
+                return BadRequest("Invalid lead priority.");
+            }
+
+            query = query.Where(x =>
+                x.Priority == priority);
+        }
+
+        if (!string.IsNullOrWhiteSpace(assignedTo))
+        {
+            query = query.Where(x =>
+                x.AssignedTo == assignedTo);
         }
 
         var leads = await query
@@ -69,13 +133,14 @@ public class LeadsApiController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(int id)
     {
-        var lead = await _context.Leads.FindAsync(id);
+        var query = await AllowedLeads();
 
-        if (lead == null ||
-            !await _access.CanAccessAsync(User, lead.AssignedTo))
-        {
+        var lead = await query
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.LeadId == id);
+
+        if (lead == null)
             return NotFound();
-        }
 
         return Ok(Map(lead));
     }
@@ -83,9 +148,12 @@ public class LeadsApiController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create(LeadDto dto)
     {
-        var assignedTo = User.IsInRole("SalesExecutive")
-            ? _access.GetUserId(User)
-            : dto.AssignedTo ?? _access.GetUserId(User);
+        var assignedTo =
+            User.IsInRole("SalesExecutive") ||
+            string.IsNullOrWhiteSpace(dto.AssignedTo)
+
+                ? _access.GetUserId(User)
+                : dto.AssignedTo;
 
         if (await _users.FindByIdAsync(assignedTo) == null)
             return BadRequest("Invalid assigned user.");
@@ -96,14 +164,27 @@ public class LeadsApiController : ControllerBase
         var lead = new Lead
         {
             LeadCode = Guid.NewGuid().ToString("N"),
-            LeadName = dto.LeadName,
-            Email = dto.Email,
-            Phone = dto.Phone,
+
+            LeadName = dto.LeadName.Trim(),
+
+            Email = dto.Email.Trim(),
+
+            Phone = dto.Phone.Trim(),
+
             CompanyName = dto.CompanyName,
+
             Source = dto.Source,
+
             Status = "New",
+
+            Priority = dto.Priority,
+
+            Notes = dto.Notes,
+
             ExpectedValue = dto.ExpectedValue,
+
             AssignedTo = assignedTo,
+
             CreatedDate = DateTime.Now
         };
 

@@ -1,8 +1,8 @@
-
 @model IEnumerable<AcxiomCRM.Models.Lead>
 
 @{
     ViewData["Title"] = "Leads";
+    var owners = (Dictionary<string, string>)ViewBag.OwnerEmails;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -42,14 +42,14 @@
 
 <form method="get" class="row g-2 mb-3">
 
-    <div class="col-md-5">
+    <div class="col-md-4">
         <input name="search"
                class="form-control"
                value="@Context.Request.Query["search"]"
-               placeholder="Search lead name, email or phone" />
+               placeholder="Search name, email, phone or company" />
     </div>
 
-    <div class="col-md-3">
+    <div class="col-md-2">
         <select name="status" class="form-select">
             <option value="">All Statuses</option>
 
@@ -67,7 +67,21 @@
         </select>
     </div>
 
-    <div class="col-md-4">
+    <div class="col-md-3">
+        <select name="assignedTo" class="form-select" asp-items="ViewBag.AssignedTo">
+            <option value="">All Assigned Users</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select name="priority" class="form-select">
+            <option value="">All Priorities</option>
+            @foreach (var priority in new[] { "Low", "Medium", "High" })
+            {
+                <option value="@priority" selected="@(Context.Request.Query["priority"].ToString() == priority)">@priority</option>
+            }
+        </select>
+    </div>
+    <div class="col-12">
         <button type="submit" class="btn btn-primary">
             Search
         </button>
@@ -90,6 +104,8 @@
                 <th>Company</th>
                 <th>Source</th>
                 <th>Status</th>
+                <th>Priority</th>
+                <th>Assigned User</th>
                 <th>Expected Value</th>
                 <th>Created Date</th>
                 <th>Actions</th>
@@ -143,6 +159,8 @@
                         }
                     </td>
 
+                    <td>@item.Priority</td>
+                    <td>@(item.AssignedTo != null && owners.TryGetValue(item.AssignedTo, out var email) ? email : "N/A")</td>
                     <td>₹@item.ExpectedValue.ToString("N2")</td>
 
                     <td>@item.CreatedDate.ToString("dd MMM yyyy")</td>
@@ -198,7 +216,7 @@
             @if (!Model.Any())
             {
                 <tr>
-                    <td colspan="9"
+                    <td colspan="11"
                         class="text-center text-muted py-4">
                         No leads found. Create a new lead to get started.
                     </td>

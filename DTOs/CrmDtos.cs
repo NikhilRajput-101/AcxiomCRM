@@ -1,4 +1,3 @@
-
 using System.ComponentModel.DataAnnotations;
 
 namespace AcxiomCRM.DTOs;
@@ -15,9 +14,13 @@ public class CustomerDto
     public string Phone { get; set; } = "";
 
     public string? CompanyName { get; set; }
+
     public string? Address { get; set; }
+
     public string? City { get; set; }
+
     public string? State { get; set; }
+
     public string? Notes { get; set; }
 
     [Required, RegularExpression("Active|Inactive")]
@@ -38,7 +41,15 @@ public class LeadDto
     public string Phone { get; set; } = "";
 
     public string? CompanyName { get; set; }
+
     public string? Source { get; set; }
+
+    [Required, StringLength(10)]
+    [RegularExpression("Low|Medium|High")]
+    public string Priority { get; set; } = "Medium";
+
+    [StringLength(2000)]
+    public string? Notes { get; set; }
 
     [Range(typeof(decimal), "0", "999999999999")]
     public decimal ExpectedValue { get; set; }
@@ -54,6 +65,7 @@ public class OpportunityDto
     [Range(1, int.MaxValue)]
     public int CustomerId { get; set; }
 
+    [Range(1, int.MaxValue)]
     public int? LeadId { get; set; }
 
     [Range(typeof(decimal), "0.01", "999999999999")]
@@ -70,7 +82,9 @@ public class OpportunityDto
     public DateTime ExpectedCloseDate { get; set; }
 
     public string? AssignedTo { get; set; }
+
     public string? Source { get; set; }
+
     public string? Notes { get; set; }
 }
 
@@ -83,7 +97,11 @@ public record CustomerResponseDto(
     string? CompanyName,
     string Status,
     string? AssignedTo,
-    DateTime CreatedDate);
+    DateTime CreatedDate,
+    string? Address,
+    string? City,
+    string? State,
+    string? Notes);
 
 public record LeadResponseDto(
     int LeadId,
@@ -94,7 +112,11 @@ public record LeadResponseDto(
     string? Source,
     string Status,
     decimal ExpectedValue,
-    string? AssignedTo);
+    string? AssignedTo,
+    string? CompanyName,
+    string Priority,
+    string? Notes,
+    DateTime CreatedDate);
 
 public record OpportunityResponseDto(
     int OpportunityId,

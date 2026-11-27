@@ -137,100 +137,103 @@ public class OpportunitiesController : Controller
         return View(opportunity);
     }
 
-    private async Task ValidateOpportunity(Opportunity opportunity)
+   private async Task ValidateOpportunity(Opportunity opportunity)
+{
+    var customer = await _context.Customers.FindAsync(
+        opportunity.CustomerId);
+
+    if (customer == null ||
+        !await _access.CanAccessAsync(
+            User, customer.AssignedTo))
     {
-        var customer = await _context.Customers.FindAsync(
-            opportunity.CustomerId);
+        ModelState.AddModelError(
+            "CustomerId", "Invalid customer selection.");
+    }
 
-        if (customer == null ||
+    Lead? lead = null;
+
+    if (opportunity.LeadId.HasValue)
+    {
+        lead = await _context.Leads.FindAsync(
+            opportunity.LeadId.Value);
+
+        if (lead == null ||
             !await _access.CanAccessAsync(
-                User, customer.AssignedTo))
+                User, lead.AssignedTo))
         {
             ModelState.AddModelError(
-                "CustomerId", "Invalid customer selection.");
-        }
-
-        Lead? lead = null;
-
-        if (opportunity.LeadId.HasValue)
-        {
-            lead = await _context.Leads.FindAsync(
-                opportunity.LeadId.Value);
-
-            if (lead == null ||
-                !await _access.CanAccessAsync(
-                    User, lead.AssignedTo))
-            {
-                ModelState.AddModelError(
-                    "LeadId", "Invalid lead selection.");
-            }
-        }
-
-        if (string.IsNullOrWhiteSpace(opportunity.AssignedTo) ||
-            !await _context.Users.AnyAsync(x =>
-                x.Id == opportunity.AssignedTo) ||
-            !await _access.CanAccessAsync(
-                User, opportunity.AssignedTo))
-        {
-            ModelState.AddModelError(
-                "AssignedTo", "Invalid user assignment.");
-        }
-        else
-        {
-            // Ensure the assigned user can access linked records.
-            if (customer != null &&
-                customer.AssignedTo != opportunity.AssignedTo)
-            {
-                ModelState.AddModelError(
-                    "AssignedTo",
-                    "Opportunity and customer must have the same assigned user.");
-            }
-
-            if (lead != null &&
-                lead.AssignedTo != opportunity.AssignedTo)
-            {
-                ModelState.AddModelError(
-                    "LeadId",
-                    "Lead must belong to the assigned user.");
-            }
-        }
-
-        opportunity.Status = opportunity.Stage switch
-        {
-            "Won" => "Won",
-            "Lost" => "Lost",
-            _ => "Open"
-        };
-
-        ModelState.Remove(nameof(Opportunity.Status));
-
-        if (opportunity.Stage == "Won")
-            opportunity.Probability = 100;
-
-        if (opportunity.Stage == "Lost")
-            opportunity.Probability = 0;
-
-        if (opportunity.Amount <= 0)
-        {
-            ModelState.AddModelError(
-                "Amount", "Amount must be greater than zero.");
-        }
-
-        if (opportunity.Probability < 0 ||
-            opportunity.Probability > 100)
-        {
-            ModelState.AddModelError(
-                "Probability", "Probability must be between 0 and 100.");
-        }
-
-        if (opportunity.Status == "Open" &&
-            opportunity.ExpectedCloseDate.Date < DateTime.Today)
-        {
-            ModelState.AddModelError(
-                "ExpectedCloseDate",
-                "Expected close date cannot be in the past.");
+                "LeadId", "Invalid lead selection.");
         }
     }
+
+    if (string.IsNullOrWhiteSpace(opportunity.AssignedTo) ||
+        !await _context.Users.AnyAsync(x =>
+            x.Id == opportunity.AssignedTo) ||
+        !await _access.CanAccessAsync(
+            User, opportunity.AssignedTo))
+    {
+        ModelState.AddModelError(
+            "AssignedTo", "Invalid user assignment.");
+    }
+    else
+    {
+        if (customer != null &&
+            customer.AssignedTo != opportunity.AssignedTo)
+        {
+            ModelState.AddModelError(
+                "AssignedTo",
+                "Opportunity and customer must have the same assigned user.");
+        }
+
+        if (lead != null &&
+            lead.AssignedTo != opportunity.AssignedTo)
+        {
+            ModelState.AddModelError(
+                "LeadId",
+                "Lead must belong to the assigned user.");
+        }
+    }
+
+    if (opportunity.Amount <= 0)
+    {
+        ModelState.AddModelError(
+            "Amount", "Amount must be greater than zero.");
+    }
+
+    if (opportunity.Probability < 0 ||
+        opportunity.Probability > 100)
+    {
+        ModelState.AddModelError(
+            "Probability",
+            "Probability must be between 0 and 100.");
+    }
+
+    opportunity.Status = opportunity.Stage switch
+    {
+        "Won" => "Won",
+        "Lost" => "Lost",
+        _ => "Open"
+    };
+
+    ModelState.Remove(nameof(Opportunity.Status));
+
+    if (opportunity.Stage == "Won")
+    {
+        opportunity.Probability = 100;
+    }
+    else if (opportunity.Stage == "Lost")
+    {
+        opportunity.Probability = 0;
+    }
+
+    if (opportunity.Status == "Open" &&
+        opportunity.ExpectedCloseDate.Date < DateTime.Today)
+    {
+        ModelState.AddModelError(
+            "ExpectedCloseDate",
+            "Expected close date cannot be in the past for open opportunities.");
+    }
+}
 
     [HttpPost]
     [ValidateAntiForgeryToken]

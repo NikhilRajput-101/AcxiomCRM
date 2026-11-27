@@ -94,3 +94,72 @@
     <a asp-action="Edit" asp-route-id="@Model?.CustomerId">Edit</a> |
     <a asp-action="Index">Back to List</a>
 </div>
+<div class="dashboard-card mt-3">
+    <h4>Related Opportunities</h4>
+    @{ var relatedOpportunities = (IEnumerable<AcxiomCRM.Models.Opportunity>)ViewBag.Opportunities; }
+    @if (!relatedOpportunities.Any())
+    {
+        <p class="text-muted">No accessible records.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>Opportunity</th><th>Stage</th><th>Amount</th><th>Status</th><th>Date</th><th>Details</th></tr></thead>
+            <tbody>
+            @foreach (var item in relatedOpportunities)
+            {
+                <tr><td>@item.OpportunityName</td><td>@item.Stage</td><td>@item.Amount</td><td>@item.Status</td><td>@item.ExpectedCloseDate.ToString("dd MMM yyyy")</td><td><a asp-controller="Opportunities" asp-action="Details" asp-route-id="@item.OpportunityId">View</a></td></tr>
+            }
+            </tbody>
+        </table>
+        </div>
+    }
+</div>
+
+<div class="dashboard-card mt-3">
+    <h4>Related FollowUps</h4>
+    @{ var relatedFollowUps = (IEnumerable<AcxiomCRM.Models.FollowUp>)ViewBag.FollowUps; }
+    @if (!relatedFollowUps.Any())
+    {
+        <p class="text-muted">No accessible records.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>Subject</th><th>Type</th><th>Status</th><th>Date</th><th>Details</th></tr></thead>
+            <tbody>
+            @foreach (var item in relatedFollowUps)
+            {
+                <tr><td>@item.Subject</td><td>@item.FollowUpType</td><td>@item.Status</td><td>@item.FollowUpDate.ToString("dd MMM yyyy")</td><td><a asp-controller="FollowUps" asp-action="Details" asp-route-id="@item.FollowUpId">View</a></td></tr>
+            }
+            </tbody>
+        </table>
+        </div>
+    }
+</div>
+
+<div class="dashboard-card mt-3">
+    <h4>Related Activities</h4>
+    @{ var relatedActivities = (IEnumerable<AcxiomCRM.Models.Activity>)ViewBag.Activities; }
+    @if (!relatedActivities.Any())
+    {
+        <p class="text-muted">No accessible records.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>Subject</th><th>Type</th><th>Status</th><th>Date</th><th>Details</th></tr></thead>
+            <tbody>
+            @foreach (var item in relatedActivities)
+            {
+                <tr><td>@item.Subject</td><td>@item.ActivityType</td><td>@item.Status</td><td>@item.ActivityDate.ToString("dd MMM yyyy")</td><td><a asp-controller="Activities" asp-action="Details" asp-route-id="@item.ActivityId">View</a></td></tr>
+            }
+            </tbody>
+        </table>
+        </div>
+    }
+</div>
+
