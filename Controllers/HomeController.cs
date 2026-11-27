@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -22,7 +21,7 @@ public class HomeController : Controller
         _access = access;
     }
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string period = "all", DateTime? fromDate = null, DateTime? toDate = null)
     {
         var customers = _context.Customers.AsQueryable();
         var leads = _context.Leads.AsQueryable();
@@ -92,6 +91,65 @@ public class HomeController : Controller
                     (x.Lead != null &&
                      x.Lead.AssignedTo != null &&
                      ids.Contains(x.Lead.AssignedTo))));
+        }
+
+        // Date filters (server-local calendar dates).
+        var today = DateTime.Today;
+        DateTime? start = null;
+        DateTime? end = null;
+        period = (period ?? "all").ToLowerInvariant();
+        if (!ModelState.IsValid)
+            return BadRequest("Invalid date filter.");
+
+        switch (period)
+        {
+            case "today":
+                start = today;
+                end = today.AddDays(1);
+                break;
+            case "week":
+                start = today.AddDays(-((int)today.DayOfWeek + 6) % 7);
+                end = start.Value.AddDays(7);
+                break;
+            case "month":
+                start = new DateTime(today.Year, today.Month, 1);
+                end = start.Value.AddMonths(1);
+                break;
+            case "custom":
+                if (!fromDate.HasValue || !toDate.HasValue ||
+                    fromDate.Value.Date > toDate.Value.Date ||
+                    fromDate.Value.Year < 1000 || toDate.Value.Year >= 9999 ||
+                    (toDate.Value.Date - fromDate.Value.Date).TotalDays > 3660)
+                {
+                    ViewBag.FilterError = "Choose a valid date range of at most 3661 days.";
+                    period = "all";
+                    break;
+                }
+                start = fromDate.Value.Date;
+                end = toDate.Value.Date.AddDays(1);
+                break;
+            default:
+                period = "all";
+                break;
+        }
+
+        ViewBag.Period = period;
+        ViewBag.FromDate = start?.ToString("yyyy-MM-dd");
+        ViewBag.ToDate = end?.AddDays(-1).ToString("yyyy-MM-dd");
+
+        // Sales chart uses expected close dates, independently of creation dates.
+        var salesOpportunities = opportunities;
+        if (start.HasValue && end.HasValue)
+        {
+            var first = start.Value;
+            var last = end.Value;
+            customers = customers.Where(x => x.CreatedDate >= first && x.CreatedDate < last);
+            leads = leads.Where(x => x.CreatedDate >= first && x.CreatedDate < last);
+            opportunities = opportunities.Where(x => x.CreatedDate >= first && x.CreatedDate < last);
+            followUps = followUps.Where(x => x.FollowUpDate >= first && x.FollowUpDate < last);
+            activities = activities.Where(x => x.ActivityDate >= first && x.ActivityDate < last);
+            salesOpportunities = salesOpportunities.Where(x =>
+                x.ExpectedCloseDate >= first && x.ExpectedCloseDate < last);
         }
 
         // Dashboard role
@@ -203,10 +261,15 @@ public class HomeController : Controller
             DateTime.Today.Month,
             1);
 
-        var startMonth = currentMonth.AddMonths(-11);
-        var endMonth = currentMonth.AddMonths(1);
+        var startMonth = start.HasValue
+            ? new DateTime(start.Value.Year, start.Value.Month, 1)
+            : currentMonth.AddMonths(-11);
+        var lastDay = end?.AddDays(-1);
+        var endMonth = lastDay.HasValue
+            ? new DateTime(lastDay.Value.Year, lastDay.Value.Month, 1).AddMonths(1)
+            : currentMonth.AddMonths(1);
 
-        var monthlySales = await opportunities
+        var monthlySales = await salesOpportunities
             .Where(x =>
                 x.Status == "Won" &&
                 x.ExpectedCloseDate >= startMonth &&
@@ -227,10 +290,8 @@ public class HomeController : Controller
         var monthLabels = new List<string>();
         var monthValues = new List<decimal>();
 
-        for (int i = 0; i < 12; i++)
+        for (var month = startMonth; month < endMonth; month = month.AddMonths(1))
         {
-            var month = startMonth.AddMonths(i);
-
             monthLabels.Add(month.ToString("MMM yy"));
 
             var sales = monthlySales.FirstOrDefault(x =>

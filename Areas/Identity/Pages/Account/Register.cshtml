@@ -1,20 +1,26 @@
-﻿
-@page
+﻿@page
 @model RegisterModel
 
 @{
-    ViewData["Title"] = "Registration Disabled";
+    ViewData["Title"] = "Register User";
 }
 
 <div class="dashboard-card">
-    <h2>Registration Disabled</h2>
 
-    <p>
-        New CRM accounts can only be created
-        by an administrator.
+    <h2 class="fw-bold">Register User</h2>
+
+    <p class="text-muted">
+        Only authorized administrators can register
+        new CRM users.
     </p>
 
-    <a asp-page="./Login" class="btn btn-primary">
-        Back to Login
+    <a asp-area=""
+       asp-controller="AdminUsers"
+       asp-action="Create"
+       class="btn btn-primary">
+
+        Register New User
+
     </a>
+
 </div>

@@ -1,5 +1,4 @@
-﻿
-@using System.Text.Json
+﻿@using System.Text.Json
 
 @{
     ViewData["Title"] = "Dashboard";
@@ -48,6 +47,50 @@ else if (User.IsInRole("SalesExecutive"))
         You are viewing your assigned CRM records.
     </div>
 }
+
+@if (ViewBag.FilterError != null)
+{
+    <div class="alert alert-warning">@ViewBag.FilterError</div>
+}
+
+<div class="dashboard-card mb-4">
+    <form asp-controller="Home" asp-action="Index" method="get"
+          class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label for="period" class="form-label">Date Filter</label>
+            <select id="period" name="period" class="form-select">
+                @foreach (var item in new[] {
+                    ("all", "All Time"), ("today", "Today"),
+                    ("week", "This Week"), ("month", "This Month"),
+                    ("custom", "Custom Date Range") })
+                {
+                    <option value="@item.Item1" selected="@((string)ViewBag.Period == item.Item1)">
+                        @item.Item2
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label for="fromDate" class="form-label">From Date</label>
+            <input id="fromDate" name="fromDate" type="date"
+                   value="@ViewBag.FromDate" class="form-control" />
+        </div>
+        <div class="col-md-3">
+            <label for="toDate" class="form-label">To Date</label>
+            <input id="toDate" name="toDate" type="date"
+                   value="@ViewBag.ToDate" class="form-control" />
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Apply</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+    <small class="text-muted d-block mt-3">
+        Customers, leads and opportunities use creation dates.
+        Follow-ups and activities use scheduled dates.
+        Sales chart uses expected close dates. Record links open the normal module lists.
+    </small>
+</div>
 
 <div class="row g-3">
 
@@ -214,7 +257,7 @@ else if (User.IsInRole("SalesExecutive"))
 
             <p class="text-muted">
                 Won opportunity value by expected close month
-                — last 12 months
+                — @((string)ViewBag.Period == "all" ? "last 12 months" : "selected period")
             </p>
 
             <div style="height:340px">
@@ -265,6 +308,18 @@ else if (User.IsInRole("SalesExecutive"))
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
 
     <script>
+        const period = document.getElementById('period');
+        const dateInputs = [document.getElementById('fromDate'),
+                            document.getElementById('toDate')];
+        function updateDateInputs() {
+            dateInputs.forEach(input => {
+                input.disabled = period.value !== 'custom';
+                input.required = period.value === 'custom';
+            });
+        }
+        period.addEventListener('change', updateDateInputs);
+        updateDateInputs();
+
         const leadLabels = @Html.Raw(leadLabels);
         const leadData = @Html.Raw(leadData);
 

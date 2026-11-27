@@ -1,20 +1,25 @@
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace AcxiomCRM.Areas.Identity.Pages.Account;
 
-[AllowAnonymous]
+[Authorize(Roles = "Admin")]
 public class RegisterModel : PageModel
 {
     public IActionResult OnGet()
     {
-        return RedirectToPage("./Login");
+        return RedirectToAction(
+            "Create",
+            "AdminUsers",
+            new { area = "" });
     }
 
     public IActionResult OnPost()
     {
-        return RedirectToPage("./Login");
+        return RedirectToAction(
+            "Create",
+            "AdminUsers",
+            new { area = "" });
     }
 }
