@@ -1,0 +1,85 @@
+
+@model AcxiomCRM.Models.Activity
+
+@{
+    ViewData["Title"] = "Edit Activity";
+}
+
+<h2 class="fw-bold">Edit Activity</h2>
+<p class="text-muted">Update activity information and status</p>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="dashboard-card">
+            <form asp-action="Edit" method="post">
+
+                <div asp-validation-summary="All"
+                     class="text-danger"></div>
+
+                <input type="hidden" asp-for="ActivityId" />
+
+                <label asp-for="Subject"></label>
+                <input asp-for="Subject" class="form-control" />
+
+                <label asp-for="ActivityType">Activity Type</label>
+                <select asp-for="ActivityType" class="form-select">
+                    <option value="Call">Call</option>
+                    <option value="Meeting">Meeting</option>
+                    <option value="Email">Email</option>
+                    <option value="Task">Task</option>
+                </select>
+
+                <label asp-for="CustomerId">Customer</label>
+                <select asp-for="CustomerId"
+                        class="form-select"
+                        asp-items="ViewBag.CustomerId">
+                    <option value="">Select Customer</option>
+                </select>
+
+                <label asp-for="LeadId">Lead</label>
+                <select asp-for="LeadId"
+                        class="form-select"
+                        asp-items="ViewBag.LeadId">
+                    <option value="">Select Lead</option>
+                </select>
+
+                <label asp-for="ActivityDate">Activity Date</label>
+                <input asp-for="ActivityDate"
+                       type="date" class="form-control" />
+
+                <label asp-for="Status"></label>
+                <select asp-for="Status" class="form-select">
+                    <option value="Pending">Pending</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+
+                <label asp-for="AssignedTo">Assigned User</label>
+                <select asp-for="AssignedTo"
+                        class="form-select"
+                        asp-items="ViewBag.AssignedTo">
+                    <option value="">Select User</option>
+                </select>
+
+                <label asp-for="Description"></label>
+                <textarea asp-for="Description"
+                          class="form-control" rows="4"></textarea>
+
+                <div class="d-flex gap-2 mt-3">
+                    <button type="submit" class="btn btn-primary">
+                        Save Changes
+                    </button>
+
+                    <a asp-action="Index" class="btn btn-secondary">
+                        Back to List
+                    </a>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

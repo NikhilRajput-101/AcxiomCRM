@@ -1,0 +1,88 @@
+
+@model AcxiomCRM.Models.Opportunity
+
+@{
+    ViewData["Title"] = "Create Opportunity";
+}
+
+<h2 class="fw-bold">Create Opportunity</h2>
+<p class="text-muted">Add a new sales opportunity</p>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="dashboard-card">
+            <form asp-action="Create" method="post">
+
+                <div asp-validation-summary="All"
+                     class="text-danger"></div>
+
+                <label asp-for="OpportunityName"></label>
+                <input asp-for="OpportunityName" class="form-control" />
+                <span asp-validation-for="OpportunityName" class="text-danger"></span>
+
+                <label asp-for="CustomerId">Customer</label>
+                <select asp-for="CustomerId"
+                        class="form-select"
+                        asp-items="ViewBag.CustomerId">
+                    <option value="">Select Customer</option>
+                </select>
+
+                <label asp-for="LeadId">Lead (Optional)</label>
+                <select asp-for="LeadId"
+                        class="form-select"
+                        asp-items="ViewBag.LeadId">
+                    <option value="">Select Lead</option>
+                </select>
+
+                <label asp-for="Amount">Amount (₹)</label>
+                <input asp-for="Amount" type="number"
+                       step="0.01" min="0.01" class="form-control" />
+
+                <label asp-for="Stage"></label>
+                <select asp-for="Stage" class="form-select">
+                    <option value="Qualification">Qualification</option>
+                    <option value="Proposal">Proposal</option>
+                    <option value="Negotiation">Negotiation</option>
+                    <option value="Won">Won</option>
+                    <option value="Lost">Lost</option>
+                </select>
+
+                <label asp-for="Probability">Probability (%)</label>
+                <input asp-for="Probability" type="number"
+                       min="0" max="100" class="form-control" />
+
+                <label asp-for="ExpectedCloseDate"></label>
+                <input asp-for="ExpectedCloseDate"
+                       type="date" class="form-control" />
+
+                <label asp-for="AssignedTo">Assigned User</label>
+                <select asp-for="AssignedTo"
+                        class="form-select"
+                        asp-items="ViewBag.AssignedTo">
+                    <option value="">Select User</option>
+                </select>
+
+                <label asp-for="Source"></label>
+                <input asp-for="Source" class="form-control" />
+
+                <label asp-for="Notes"></label>
+                <textarea asp-for="Notes"
+                          class="form-control" rows="4"></textarea>
+
+                <div class="d-flex gap-2 mt-3">
+                    <button type="submit" class="btn btn-primary">
+                        Create Opportunity
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary">
+                        Back to List
+                    </a>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

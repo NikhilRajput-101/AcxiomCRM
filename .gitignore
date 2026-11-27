@@ -1,0 +1,34 @@
+# Build files
+bin/
+obj/
+
+# IDE files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Sensitive configuration
+.env
+.env.*
+secrets.json
+appsettings.Local.json
+appsettings.Development.json
+
+# Database files
+*.db
+*.db-shm
+*.db-wal
+*.bak
+
+# Logs
+*.log
+logs/
+
+# Operating system files
+Thumbs.db
+.DS_Store
+
+# Publish output
+publish/

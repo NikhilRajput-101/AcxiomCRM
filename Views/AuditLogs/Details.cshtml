@@ -1,0 +1,70 @@
+
+@model AcxiomCRM.Models.AuditLog
+
+@{
+    ViewData["Title"] = "Audit Details";
+}
+
+<h2 class="fw-bold mb-4">Audit Record Details</h2>
+
+<div class="dashboard-card mb-4">
+
+    <dl class="row">
+
+        <dt class="col-sm-3">Audit ID</dt>
+        <dd class="col-sm-9">@Model.AuditLogId</dd>
+
+        <dt class="col-sm-3">User ID</dt>
+        <dd class="col-sm-9">
+            @(Model.UserId ?? "Anonymous/System")
+        </dd>
+
+        <dt class="col-sm-3">Action</dt>
+        <dd class="col-sm-9">@Model.Action</dd>
+
+        <dt class="col-sm-3">Module</dt>
+        <dd class="col-sm-9">@Model.EntityName</dd>
+
+        <dt class="col-sm-3">Record ID</dt>
+        <dd class="col-sm-9">@Model.RecordId</dd>
+
+        <dt class="col-sm-3">Result</dt>
+        <dd class="col-sm-9">@Model.Result</dd>
+
+        <dt class="col-sm-3">Date & Time (UTC)</dt>
+        <dd class="col-sm-9">
+            @Model.CreatedDate.ToString("dd MMM yyyy HH:mm:ss")
+        </dd>
+
+        <dt class="col-sm-3">IP Address</dt>
+        <dd class="col-sm-9">@Model.IpAddress</dd>
+
+    </dl>
+
+</div>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-6">
+        <div class="dashboard-card">
+            <h5 class="fw-bold">Old Value</h5>
+
+            <pre class="bg-light p-3 rounded"
+                 style="white-space:pre-wrap;overflow-wrap:anywhere;">@(Model.OldValue ?? "Not applicable")</pre>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="dashboard-card">
+            <h5 class="fw-bold">New Value</h5>
+
+            <pre class="bg-light p-3 rounded"
+                 style="white-space:pre-wrap;overflow-wrap:anywhere;">@(Model.NewValue ?? "Not applicable")</pre>
+        </div>
+    </div>
+
+</div>
+
+<a asp-action="Index" class="btn btn-secondary">
+    Back to Audit Logs
+</a>

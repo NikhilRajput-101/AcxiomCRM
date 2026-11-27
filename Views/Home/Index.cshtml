@@ -1,0 +1,428 @@
+﻿
+@using System.Text.Json
+
+@{
+    ViewData["Title"] = "Dashboard";
+
+    var leadLabels = JsonSerializer.Serialize(
+        (object)ViewBag.LeadLabels);
+
+    var leadData = JsonSerializer.Serialize(
+        (object)ViewBag.LeadData);
+
+    var stageLabels = JsonSerializer.Serialize(
+        (object)ViewBag.StageLabels);
+
+    var stageData = JsonSerializer.Serialize(
+        (object)ViewBag.StageData);
+
+    var monthLabels = JsonSerializer.Serialize(
+        (object)ViewBag.MonthLabels);
+
+    var monthData = JsonSerializer.Serialize(
+        (object)ViewBag.MonthData);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">CRM Dashboard</h2>
+        <p class="text-muted mb-0">
+            Welcome back, @User.Identity?.Name
+        </p>
+    </div>
+
+    <span class="badge bg-primary fs-6">
+        @ViewBag.Role
+    </span>
+</div>
+
+@if (User.IsInRole("Manager"))
+{
+    <div class="alert alert-info">
+        You are viewing CRM records assigned to you and your team.
+    </div>
+}
+else if (User.IsInRole("SalesExecutive"))
+{
+    <div class="alert alert-info">
+        You are viewing your assigned CRM records.
+    </div>
+}
+
+<div class="row g-3">
+
+    <div class="col-lg-3 col-sm-6">
+        <div class="dashboard-card h-100">
+            <p>Total Customers</p>
+            <h2 class="text-primary">@ViewBag.Customers</h2>
+            <a asp-controller="Customers" asp-action="Index">
+                View Customers
+            </a>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-sm-6">
+        <div class="dashboard-card h-100">
+            <p>Total Leads</p>
+            <h2 class="text-primary">@ViewBag.Leads</h2>
+            <a asp-controller="Leads" asp-action="Index">
+                View Leads
+            </a>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-sm-6">
+        <div class="dashboard-card h-100">
+            <p>Open Leads</p>
+            <h2 class="text-warning">@ViewBag.OpenLeads</h2>
+            <small class="text-muted">
+                New, Contacted and Qualified
+            </small>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-sm-6">
+        <div class="dashboard-card h-100">
+            <p>Total Opportunities</p>
+            <h2 class="text-primary">@ViewBag.Opportunities</h2>
+            <a asp-controller="Opportunities" asp-action="Index">
+                View Opportunities
+            </a>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-sm-6">
+        <div class="dashboard-card h-100">
+            <p>Open Opportunities</p>
+            <h2 class="text-warning">@ViewBag.OpenDeals</h2>
+            <a asp-controller="Opportunities"
+               asp-action="Index"
+               asp-route-status="Open">
+                View Open Deals
+            </a>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-sm-6">
+        <div class="dashboard-card h-100">
+            <p>Won Opportunities</p>
+            <h2 class="text-success">@ViewBag.WonDeals</h2>
+            <a asp-controller="Opportunities"
+               asp-action="Index"
+               asp-route-status="Won">
+                View Won Deals
+            </a>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-sm-6">
+        <div class="dashboard-card h-100">
+            <p>Lost Opportunities</p>
+            <h2 class="text-danger">@ViewBag.LostDeals</h2>
+            <a asp-controller="Opportunities"
+               asp-action="Index"
+               asp-route-status="Lost">
+                View Lost Deals
+            </a>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-sm-6">
+        <div class="dashboard-card h-100">
+            <p>Open Pipeline Value</p>
+            <h2 class="text-primary">
+                ₹@ViewBag.Pipeline.ToString("N2")
+            </h2>
+            <small class="text-muted">
+                Value of open opportunities
+            </small>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-sm-6">
+        <div class="dashboard-card h-100">
+            <p>Total Won Revenue</p>
+            <h2 class="text-success">
+                ₹@ViewBag.Revenue.ToString("N2")
+            </h2>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-sm-6">
+        <div class="dashboard-card h-100">
+            <p>Total Follow-Ups</p>
+            <h2>@ViewBag.FollowUps</h2>
+            <a asp-controller="FollowUps" asp-action="Index">
+                View Follow-Ups
+            </a>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-sm-6">
+        <div class="dashboard-card h-100">
+            <p>Planned Follow-Ups</p>
+            <h2 class="text-warning">@ViewBag.PendingFollowUps</h2>
+            <a asp-controller="FollowUps"
+               asp-action="Index"
+               asp-route-status="Planned">
+                View Planned
+            </a>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-sm-6">
+        <div class="dashboard-card h-100">
+            <p>Total Activities</p>
+            <h2>@ViewBag.Activities</h2>
+            <a asp-controller="Activities" asp-action="Index">
+                View Activities
+            </a>
+        </div>
+    </div>
+
+</div>
+
+<!-- Dashboard Charts -->
+
+<div class="row g-3 mt-3">
+
+    <div class="col-lg-6">
+        <div class="dashboard-card h-100">
+            <h5 class="fw-bold mb-3">Lead Status Distribution</h5>
+
+            <div style="height:300px">
+                <canvas id="leadChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="dashboard-card h-100">
+            <h5 class="fw-bold mb-3">
+                Opportunity Stage Distribution
+            </h5>
+
+            <div style="height:300px">
+                <canvas id="opportunityChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="dashboard-card">
+            <h5 class="fw-bold mb-1">Monthly Sales Overview</h5>
+
+            <p class="text-muted">
+                Won opportunity value by expected close month
+                — last 12 months
+            </p>
+
+            <div style="height:340px">
+                <canvas id="salesChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Quick Actions -->
+
+<div class="dashboard-card mt-4">
+    <h4 class="fw-bold">Quick Actions</h4>
+
+    <div class="d-flex flex-wrap gap-2 mt-3">
+
+        <a asp-controller="Customers" asp-action="Create"
+           class="btn btn-primary">
+            + Add Customer
+        </a>
+
+        <a asp-controller="Leads" asp-action="Create"
+           class="btn btn-success">
+            + Add Lead
+        </a>
+
+        <a asp-controller="Opportunities" asp-action="Create"
+           class="btn btn-warning">
+            + Add Opportunity
+        </a>
+
+        <a asp-controller="FollowUps" asp-action="Create"
+           class="btn btn-outline-primary">
+            + Schedule Follow-Up
+        </a>
+
+        <a asp-controller="Activities" asp-action="Create"
+           class="btn btn-outline-secondary">
+            + Add Activity
+        </a>
+
+    </div>
+</div>
+
+@section Scripts {
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+
+    <script>
+        const leadLabels = @Html.Raw(leadLabels);
+        const leadData = @Html.Raw(leadData);
+
+        const stageLabels = @Html.Raw(stageLabels);
+        const stageData = @Html.Raw(stageData);
+
+        const monthLabels = @Html.Raw(monthLabels);
+        const monthData = @Html.Raw(monthData);
+
+        if (typeof Chart !== "undefined") {
+
+            // Lead status doughnut chart
+
+            new Chart(document.getElementById('leadChart'), {
+                type: 'doughnut',
+
+                data: {
+                    labels: leadLabels,
+
+                    datasets: [{
+                        data: leadData,
+
+                        backgroundColor: [
+                            '#3b82f6',
+                            '#06b6d4',
+                            '#f59e0b',
+                            '#ef4444',
+                            '#22c55e'
+                        ],
+
+                        borderWidth: 2
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+
+            // Opportunity stage bar chart
+
+            new Chart(document.getElementById('opportunityChart'), {
+                type: 'bar',
+
+                data: {
+                    labels: stageLabels,
+
+                    datasets: [{
+                        label: 'Opportunities',
+                        data: stageData,
+
+                        backgroundColor: [
+                            '#3b82f6',
+                            '#8b5cf6',
+                            '#f59e0b',
+                            '#22c55e',
+                            '#ef4444'
+                        ],
+
+                        borderRadius: 6
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Monthly sales line chart
+
+            new Chart(document.getElementById('salesChart'), {
+                type: 'line',
+
+                data: {
+                    labels: monthLabels,
+
+                    datasets: [{
+                        label: 'Won Opportunity Value',
+                        data: monthData,
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37,99,235,0.12)',
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 4,
+                        pointHoverRadius: 7
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return '₹' +
+                                        context.parsed.y.toLocaleString('en-IN');
+                                }
+                            }
+                        }
+                    },
+
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+
+                            ticks: {
+                                callback: function(value) {
+                                    return '₹' +
+                                        Number(value).toLocaleString('en-IN');
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+        } else {
+            console.error('Chart.js could not be loaded.');
+
+            document.querySelectorAll('canvas').forEach(canvas => {
+                const message = document.createElement('p');
+
+                message.className = 'text-danger';
+                message.textContent =
+                    'Chart unavailable. Check your internet connection.';
+
+                canvas.replaceWith(message);
+            });
+        }
+    </script>
+}

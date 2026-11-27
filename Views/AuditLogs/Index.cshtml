@@ -1,0 +1,234 @@
+
+@model IEnumerable<AcxiomCRM.Models.AuditLog>
+
+@{
+    ViewData["Title"] = "Audit Logs";
+
+    var emails =
+        (Dictionary<string, string>)ViewBag.UserEmails;
+
+    int currentPage = ViewBag.CurrentPage;
+    int totalPages = ViewBag.TotalPages;
+
+    var filters = Context.Request.Query
+        .Where(x => x.Key != "page")
+        .ToDictionary(
+            x => x.Key,
+            x => x.Value.ToString());
+}
+
+<div class="mb-4">
+    <h2 class="fw-bold">Audit Logs</h2>
+    <p class="text-muted">
+        Monitor CRM activities and security events
+    </p>
+</div>
+
+<div class="dashboard-card mb-4">
+    <p>Total Matching Audit Records</p>
+    <h2 class="text-primary">
+        @ViewBag.TotalRecords
+    </h2>
+</div>
+
+<div class="dashboard-card mb-4">
+
+    <form method="get" class="row g-3">
+
+        <div class="col-md-4">
+            <label class="form-label">Search User</label>
+
+            <input name="search"
+                   class="form-control"
+                   value="@Context.Request.Query["search"]"
+                   placeholder="Email or record ID" />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Action</label>
+
+            <select name="actionType"
+                    class="form-select">
+
+                <option value="">All Actions</option>
+
+                @foreach (string item in ViewBag.Actions)
+                {
+                    <option value="@item"
+                            selected="@(Context.Request.Query["actionType"].ToString() == item)">
+                        @item
+                    </option>
+                }
+
+            </select>
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Module</label>
+
+            <select name="module"
+                    class="form-select">
+
+                <option value="">All Modules</option>
+
+                @foreach (string item in ViewBag.Modules)
+                {
+                    <option value="@item"
+                            selected="@(Context.Request.Query["module"].ToString() == item)">
+                        @item
+                    </option>
+                }
+
+            </select>
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">From Date (UTC)</label>
+
+            <input type="date"
+                   name="fromDate"
+                   class="form-control"
+                   value="@Context.Request.Query["fromDate"]" />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">To Date (UTC)</label>
+
+            <input type="date"
+                   name="toDate"
+                   class="form-control"
+                   value="@Context.Request.Query["toDate"]" />
+        </div>
+
+        <div class="col-md-4 d-flex align-items-end gap-2">
+
+            <button type="submit"
+                    class="btn btn-primary">
+                Filter
+            </button>
+
+            <a asp-action="Index"
+               class="btn btn-secondary">
+                Reset
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+<div class="dashboard-card">
+
+    <div class="table-responsive">
+
+        <table class="table table-hover align-middle">
+
+            <thead>
+                <tr>
+                    <th>Date & Time (UTC)</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Module</th>
+                    <th>Record ID</th>
+                    <th>Result</th>
+                    <th>IP Address</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @foreach (var log in Model)
+                {
+                    <tr>
+
+                        <td>
+                            @log.CreatedDate.ToString("dd MMM yyyy HH:mm:ss")
+                        </td>
+
+                        <td>
+                            @(log.UserId == null
+                                ? "Anonymous/System"
+                                : emails.GetValueOrDefault(
+                                    log.UserId, log.UserId))
+                        </td>
+
+                        <td>
+                            <span class="badge bg-primary">
+                                @log.Action
+                            </span>
+                        </td>
+
+                        <td>@log.EntityName</td>
+
+                        <td>@(log.RecordId ?? "-")</td>
+
+                        <td>
+                            <span class="badge @(log.Result == "Success" ? "bg-success" : "bg-danger")">
+                                @log.Result
+                            </span>
+                        </td>
+
+                        <td>@(log.IpAddress ?? "-")</td>
+
+                        <td>
+                            <a asp-action="Details"
+                               asp-route-id="@log.AuditLogId"
+                               class="btn btn-sm btn-outline-primary">
+                                View
+                            </a>
+                        </td>
+
+                    </tr>
+                }
+
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="8"
+                            class="text-center text-muted py-4">
+                            No audit records found.
+                        </td>
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mt-3">
+
+        <span>
+            Page @currentPage of @totalPages
+        </span>
+
+        <div class="d-flex gap-2">
+
+            @if (currentPage > 1)
+            {
+                <a asp-action="Index"
+                   asp-all-route-data="filters"
+                   asp-route-page="@(currentPage - 1)"
+                   class="btn btn-outline-primary">
+                    Previous
+                </a>
+            }
+
+            @if (currentPage < totalPages)
+            {
+                <a asp-action="Index"
+                   asp-all-route-data="filters"
+                   asp-route-page="@(currentPage + 1)"
+                   class="btn btn-outline-primary">
+                    Next
+                </a>
+            }
+
+        </div>
+
+    </div>
+
+</div>

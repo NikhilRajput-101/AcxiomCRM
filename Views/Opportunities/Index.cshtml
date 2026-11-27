@@ -1,0 +1,118 @@
+
+@model IEnumerable<AcxiomCRM.Models.Opportunity>
+
+@{
+    ViewData["Title"] = "Opportunities";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="fw-bold">Opportunities</h2>
+    <a asp-action="Create" class="btn btn-primary">
+        + Add Opportunity
+    </a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4">
+        <input name="search" class="form-control"
+               placeholder="Search opportunity or customer" />
+    </div>
+
+    <div class="col-md-3">
+        <select name="stage" class="form-select">
+            <option value="">All Stages</option>
+            <option value="Qualification">Qualification</option>
+            <option value="Proposal">Proposal</option>
+            <option value="Negotiation">Negotiation</option>
+            <option value="Won">Won</option>
+            <option value="Lost">Lost</option>
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <select name="status" class="form-select">
+            <option value="">All Statuses</option>
+            <option value="Open">Open</option>
+            <option value="Won">Won</option>
+            <option value="Lost">Lost</option>
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <button type="submit" class="btn btn-primary">Search</button>
+        <a asp-action="Index" class="btn btn-secondary">Reset</a>
+    </div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead>
+            <tr>
+                <th>Opportunity</th>
+                <th>Customer</th>
+                <th>Lead</th>
+                <th>Amount</th>
+                <th>Stage</th>
+                <th>Probability</th>
+                <th>Close Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.OpportunityName</td>
+                    <td>@(item.Customer?.CustomerName ?? "N/A")</td>
+                    <td>@(item.Lead?.LeadName ?? "N/A")</td>
+                    <td>₹@item.Amount.ToString("N2")</td>
+                    <td>@item.Stage</td>
+                    <td>@(item.Probability)%</td>
+                    <td>@item.ExpectedCloseDate.ToString("dd MMM yyyy")</td>
+                    <td>
+                        @if (item.Status == "Won")
+                        {
+                            <span class="badge bg-success">Won</span>
+                        }
+                        else if (item.Status == "Lost")
+                        {
+                            <span class="badge bg-danger">Lost</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-primary">Open</span>
+                        }
+                    </td>
+
+                    <td>
+                        <a asp-action="Edit"
+                           asp-route-id="@item.OpportunityId"
+                           class="btn btn-sm btn-outline-primary">Edit</a>
+
+                        <a asp-action="Details"
+                           asp-route-id="@item.OpportunityId"
+                           class="btn btn-sm btn-outline-secondary">View</a>
+
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <a asp-action="Delete"
+                               asp-route-id="@item.OpportunityId"
+                               class="btn btn-sm btn-outline-danger">Delete</a>
+                        }
+                    </td>
+                </tr>
+            }
+
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="9" class="text-center text-muted py-4">
+                        No opportunities found.
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

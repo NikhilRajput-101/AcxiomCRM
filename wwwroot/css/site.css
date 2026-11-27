@@ -1,0 +1,365 @@
+
+/* ==============================
+   Acxiom CRM - Global Styling
+   ============================== */
+
+:root {
+    --primary: #2563eb;
+    --sidebar: #0f172a;
+    --background: #f1f5f9;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    font-size: 14px;
+    min-height: 100%;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background: var(--background);
+    color: var(--text);
+    font-family: "Segoe UI", Arial, sans-serif;
+}
+
+/* Main Layout */
+
+.crm-wrapper {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+}
+
+/* Sidebar */
+
+.crm-sidebar {
+    width: 245px;
+    flex-shrink: 0;
+    background: var(--sidebar);
+    color: white;
+    padding: 28px 18px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+}
+
+.crm-sidebar h3 {
+    font-size: 25px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: #ffffff;
+}
+
+.sidebar-subtitle {
+    font-size: 12px;
+    line-height: 1.6;
+    color: #94a3b8;
+    margin-bottom: 24px;
+}
+
+.crm-sidebar a {
+    display: block;
+    padding: 13px 16px;
+    margin-bottom: 7px;
+    color: #cbd5e1;
+    text-decoration: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.crm-sidebar a:hover {
+    background: #1e293b;
+    color: #ffffff;
+}
+
+.crm-sidebar a.active {
+    background: var(--primary);
+    color: white;
+    font-weight: 600;
+}
+
+/* Main Content */
+
+.crm-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.crm-header {
+    background: white;
+    min-height: 70px;
+    padding: 15px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+}
+
+.crm-header strong {
+    font-size: 20px;
+    color: var(--sidebar);
+}
+
+.crm-header .navbar-nav {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.crm-content {
+    flex: 1;
+    min-width: 0;
+    padding: 28px;
+}
+
+.crm-footer {
+    padding: 18px 28px;
+    text-align: center;
+    color: var(--muted);
+    background: white;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+}
+
+/* Dashboard Cards */
+
+.dashboard-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    min-width: 0;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+    transition: transform 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+.dashboard-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.dashboard-card p {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 12px;
+}
+
+.dashboard-card h2 {
+    font-size: clamp(1.3rem, 2vw, 1.8rem);
+    font-weight: 700;
+    margin-bottom: 12px;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-card h4,
+.dashboard-card h5 {
+    color: var(--sidebar);
+}
+
+.dashboard-card a {
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.dashboard-card a:hover {
+    text-decoration: underline;
+}
+
+.dashboard-card canvas {
+    max-width: 100%;
+}
+
+/* Forms */
+
+.form-control,
+.form-select {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 12px;
+    min-height: 42px;
+    background-color: white;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+form label {
+    display: block;
+    margin-top: 14px;
+    margin-bottom: 7px;
+    font-weight: 600;
+    color: #334155;
+}
+
+textarea.form-control {
+    min-height: 100px;
+}
+
+.text-danger {
+    font-size: 13px;
+}
+
+/* Buttons */
+
+.btn {
+    border-radius: 7px;
+    padding: 9px 15px;
+    font-weight: 500;
+}
+
+.btn-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+}
+
+.btn-primary:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+}
+
+.btn-sm {
+    padding: 5px 10px;
+    font-size: 12px;
+}
+
+/* Tables */
+
+.table-responsive {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    overflow-x: auto;
+}
+
+.table {
+    margin-bottom: 0;
+    vertical-align: middle;
+}
+
+.table thead th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 15px 12px;
+    white-space: nowrap;
+}
+
+.table tbody td {
+    padding: 14px 12px;
+    font-size: 13px;
+    border-color: var(--border);
+}
+
+.table tbody tr:hover {
+    background: #f8fafc;
+}
+
+/* Status Badges */
+
+.badge {
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-weight: 500;
+}
+
+/* Alerts */
+
+.alert {
+    border-radius: 10px;
+}
+
+/* Login and Registration */
+
+.crm-content > .row {
+    max-width: 100%;
+}
+
+input[type="checkbox"] {
+    cursor: pointer;
+}
+
+/* Scrollbar */
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #e2e8f0;
+}
+
+/* Responsive Layout */
+
+@media (max-width: 992px) {
+    .crm-sidebar {
+        width: 200px;
+        padding: 22px 12px;
+    }
+
+    .crm-content {
+        padding: 18px;
+    }
+
+    .dashboard-card {
+        padding: 16px;
+    }
+}
+
+@media (max-width: 768px) {
+    .crm-wrapper {
+        flex-direction: column;
+    }
+
+    .crm-sidebar {
+        width: 100%;
+        height: auto;
+        position: relative;
+        padding: 18px;
+    }
+
+    .crm-sidebar a {
+        display: inline-block;
+        padding: 10px 12px;
+        margin: 3px;
+    }
+
+    .crm-header {
+        padding: 15px;
+    }
+
+    .crm-content {
+        padding: 15px;
+    }
+
+    .dashboard-card {
+        padding: 16px;
+    }
+}

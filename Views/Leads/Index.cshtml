@@ -1,0 +1,211 @@
+
+@model IEnumerable<AcxiomCRM.Models.Lead>
+
+@{
+    ViewData["Title"] = "Leads";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="fw-bold">Lead Management</h2>
+        <p class="text-muted mb-0">
+            Manage and convert potential customers
+        </p>
+    </div>
+
+    <a asp-action="Create" class="btn btn-primary">
+        + Add Lead
+    </a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["Success"]
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["Error"]
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<form method="get" class="row g-2 mb-3">
+
+    <div class="col-md-5">
+        <input name="search"
+               class="form-control"
+               value="@Context.Request.Query["search"]"
+               placeholder="Search lead name, email or phone" />
+    </div>
+
+    <div class="col-md-3">
+        <select name="status" class="form-select">
+            <option value="">All Statuses</option>
+
+            @foreach (var status in new[]
+            {
+                "New", "Contacted", "Qualified",
+                "Lost", "Converted"
+            })
+            {
+                <option value="@status"
+                        selected="@(Context.Request.Query["status"].ToString() == status)">
+                    @status
+                </option>
+            }
+        </select>
+    </div>
+
+    <div class="col-md-4">
+        <button type="submit" class="btn btn-primary">
+            Search
+        </button>
+
+        <a asp-action="Index" class="btn btn-secondary">
+            Reset
+        </a>
+    </div>
+
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover">
+
+        <thead>
+            <tr>
+                <th>Lead Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Company</th>
+                <th>Source</th>
+                <th>Status</th>
+                <th>Expected Value</th>
+                <th>Created Date</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td class="fw-semibold">@item.LeadName</td>
+                    <td>@item.Email</td>
+                    <td>@item.Phone</td>
+                    <td>@(item.CompanyName ?? "N/A")</td>
+                    <td>@(item.Source ?? "N/A")</td>
+
+                    <td>
+                        @switch (item.Status)
+                        {
+                            case "New":
+                                <span class="badge bg-primary">New</span>
+                                break;
+
+                            case "Contacted":
+                                <span class="badge bg-info text-dark">
+                                    Contacted
+                                </span>
+                                break;
+
+                            case "Qualified":
+                                <span class="badge bg-warning text-dark">
+                                    Qualified
+                                </span>
+                                break;
+
+                            case "Lost":
+                                <span class="badge bg-danger">Lost</span>
+                                break;
+
+                            case "Converted":
+                                <span class="badge bg-success">
+                                    Converted
+                                </span>
+                                break;
+
+                            default:
+                                <span class="badge bg-secondary">
+                                    @item.Status
+                                </span>
+                                break;
+                        }
+                    </td>
+
+                    <td>₹@item.ExpectedValue.ToString("N2")</td>
+
+                    <td>@item.CreatedDate.ToString("dd MMM yyyy")</td>
+
+                    <td>
+                        <div class="d-flex flex-wrap gap-1">
+
+                            <a asp-action="Details"
+                               asp-route-id="@item.LeadId"
+                               class="btn btn-sm btn-outline-secondary">
+                                View
+                            </a>
+
+                            @if (item.Status != "Converted")
+                            {
+                                <a asp-action="Edit"
+                                   asp-route-id="@item.LeadId"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Edit
+                                </a>
+                            }
+
+                            @if (item.Status == "Qualified")
+                            {
+                                <form asp-action="ConvertToCustomer"
+                                      asp-route-id="@item.LeadId"
+                                      method="post"
+                                      onsubmit="return confirm('Convert this lead into a customer?');">
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-success">
+                                        Convert
+                                    </button>
+
+                                </form>
+                            }
+
+                            @if (User.IsInRole("Admin") &&
+                                 item.Status != "Converted")
+                            {
+                                <a asp-action="Delete"
+                                   asp-route-id="@item.LeadId"
+                                   class="btn btn-sm btn-outline-danger">
+                                    Delete
+                                </a>
+                            }
+
+                        </div>
+                    </td>
+                </tr>
+            }
+
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="9"
+                        class="text-center text-muted py-4">
+                        No leads found. Create a new lead to get started.
+                    </td>
+                </tr>
+            }
+
+        </tbody>
+
+    </table>
+</div>

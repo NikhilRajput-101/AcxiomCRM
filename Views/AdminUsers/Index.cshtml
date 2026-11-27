@@ -1,0 +1,341 @@
+
+@model IEnumerable<AcxiomCRM.Models.UserListViewModel>
+
+@{
+    ViewData["Title"] = "User Management";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="fw-bold">User Management</h2>
+
+        <p class="text-muted mb-0">
+            Manage CRM user accounts, roles and security
+        </p>
+    </div>
+
+    <a asp-action="Create" class="btn btn-primary">
+        + Add User
+    </a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Success"]
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["Error"]
+    </div>
+}
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-3 col-sm-6">
+        <div class="dashboard-card">
+            <p>Displayed Users</p>
+
+            <h2 class="text-primary">
+                @Model.Count()
+            </h2>
+        </div>
+    </div>
+
+    <div class="col-md-3 col-sm-6">
+        <div class="dashboard-card">
+            <p>Managers</p>
+
+            <h2 class="text-success">
+                @Model.Count(x => x.Role == "Manager")
+            </h2>
+        </div>
+    </div>
+
+    <div class="col-md-3 col-sm-6">
+        <div class="dashboard-card">
+            <p>Sales Executives</p>
+
+            <h2 class="text-primary">
+                @Model.Count(x => x.Role == "SalesExecutive")
+            </h2>
+        </div>
+    </div>
+
+    <div class="col-md-3 col-sm-6">
+        <div class="dashboard-card">
+            <p>Temporarily Locked</p>
+
+            <h2 class="text-danger">
+                @Model.Count(x => x.IsActive && x.IsLockedOut)
+            </h2>
+        </div>
+    </div>
+
+</div>
+
+<form method="get" class="row g-2 mb-3">
+
+    <div class="col-md-5">
+
+        <input name="search"
+               class="form-control"
+               value="@Context.Request.Query["search"]"
+               placeholder="Search by email" />
+
+    </div>
+
+    <div class="col-md-3">
+
+        <select name="role" class="form-select">
+
+            <option value="">All Roles</option>
+
+            @foreach (var role in new[]
+            {
+                "Admin", "Manager", "SalesExecutive"
+            })
+            {
+                <option value="@role"
+                        selected="@(Context.Request.Query["role"].ToString() == role)">
+                    @role
+                </option>
+            }
+
+        </select>
+
+    </div>
+
+    <div class="col-md-4">
+
+        <button type="submit" class="btn btn-primary">
+            Search
+        </button>
+
+        <a asp-action="Index" class="btn btn-secondary">
+            Reset
+        </a>
+
+    </div>
+
+</form>
+
+<div class="dashboard-card">
+
+    <div class="table-responsive">
+
+        <table class="table table-hover align-middle">
+
+            <thead>
+                <tr>
+                    <th>Email Address</th>
+                    <th>Role</th>
+                    <th>Account Status</th>
+                    <th>Lockout Status</th>
+                    <th>Change Role</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @foreach (var user in Model)
+                {
+                    var isAdmin = user.Role.Split(',',
+                        StringSplitOptions.TrimEntries)
+                        .Contains("Admin");
+
+                    <tr>
+
+                        <td class="fw-semibold">
+                            @user.Email
+                        </td>
+
+                        <td>
+
+                            @if (isAdmin)
+                            {
+                                <span class="badge bg-danger">
+                                    Administrator
+                                </span>
+                            }
+                            else if (user.Role == "Manager")
+                            {
+                                <span class="badge bg-primary">
+                                    Manager
+                                </span>
+                            }
+                            else if (user.Role == "SalesExecutive")
+                            {
+                                <span class="badge bg-info text-dark">
+                                    Sales Executive
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">
+                                    Unassigned
+                                </span>
+                            }
+
+                        </td>
+
+                        <td>
+
+                            @if (user.IsActive)
+                            {
+                                <span class="badge bg-success">
+                                    Active
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">
+                                    Inactive
+                                </span>
+                            }
+
+                        </td>
+
+                        <td>
+
+                            @if (!user.IsActive)
+                            {
+                                <span class="badge bg-secondary">
+                                    Disabled
+                                </span>
+                            }
+                            else if (user.IsLockedOut)
+                            {
+                                <span class="badge bg-danger">
+                                    Locked
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success">
+                                    Unlocked
+                                </span>
+                            }
+
+                        </td>
+
+                        <td>
+
+                            @if (isAdmin)
+                            {
+                                <span class="text-muted">
+                                    Protected
+                                </span>
+                            }
+                            else
+                            {
+                                <form asp-action="ChangeRole"
+                                      asp-route-id="@user.Id"
+                                      method="post"
+                                      class="d-flex gap-2"
+                                      onsubmit="return confirm('Change this user role? Existing sessions and team assignments will be affected.');">
+
+                                    <select name="newRole"
+                                            class="form-select form-select-sm"
+                                            style="min-width:140px;">
+
+                                        <option value="Manager"
+                                                selected="@(user.Role == "Manager")">
+                                            Manager
+                                        </option>
+
+                                        <option value="SalesExecutive"
+                                                selected="@(user.Role == "SalesExecutive")">
+                                            Sales Executive
+                                        </option>
+
+                                    </select>
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-primary">
+                                        Update
+                                    </button>
+
+                                </form>
+                            }
+
+                        </td>
+
+                        <td>
+
+                            @if (isAdmin)
+                            {
+                                <span class="text-muted">
+                                    Protected
+                                </span>
+                            }
+                            else
+                            {
+                                <div class="d-flex flex-wrap gap-2">
+
+                                    <a asp-action="ResetPassword"
+                                       asp-route-id="@user.Id"
+                                       class="btn btn-sm btn-outline-warning text-nowrap">
+                                        Reset Password
+                                    </a>
+
+                                    @if (user.IsActive)
+                                    {
+                                        <form asp-action="Deactivate"
+                                              asp-route-id="@user.Id"
+                                              method="post"
+                                              class="d-inline"
+                                              onsubmit="return confirm('Deactivate this user account?');">
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger">
+                                                Deactivate
+                                            </button>
+
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form asp-action="Activate"
+                                              asp-route-id="@user.Id"
+                                              method="post"
+                                              class="d-inline"
+                                              onsubmit="return confirm('Activate this user account?');">
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-success">
+                                                Activate
+                                            </button>
+
+                                        </form>
+                                    }
+
+                                </div>
+                            }
+
+                        </td>
+
+                    </tr>
+                }
+
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6"
+                            class="text-center text-muted py-4">
+                            No users found.
+                        </td>
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>

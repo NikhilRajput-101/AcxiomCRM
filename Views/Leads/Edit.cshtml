@@ -1,0 +1,96 @@
+
+@model AcxiomCRM.Models.Lead
+
+@{
+    ViewData["Title"] = "Edit Lead";
+}
+
+<h2 class="fw-bold">Edit Lead</h2>
+<p class="text-muted">Update lead information</p>
+<hr />
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="dashboard-card">
+            <form asp-action="Edit" method="post">
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger"></div>
+
+                <input type="hidden" asp-for="LeadId" />
+
+                <div class="form-group">
+                    <label asp-for="LeadName" class="control-label"></label>
+                    <input asp-for="LeadName" class="form-control" />
+                    <span asp-validation-for="LeadName" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Email" class="control-label"></label>
+                    <input asp-for="Email" class="form-control" />
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Phone" class="control-label"></label>
+                    <input asp-for="Phone" class="form-control" />
+                    <span asp-validation-for="Phone" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="CompanyName" class="control-label"></label>
+                    <input asp-for="CompanyName" class="form-control" />
+                    <span asp-validation-for="CompanyName" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Source" class="control-label"></label>
+                    <input asp-for="Source" class="form-control" />
+                    <span asp-validation-for="Source" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Status" class="control-label"></label>
+                    <select asp-for="Status" class="form-select">
+                        <option value="New">New</option>
+                        <option value="Contacted">Contacted</option>
+                        <option value="Qualified">Qualified</option>
+                        <option value="Lost">Lost</option>
+                    </select>
+                    <span asp-validation-for="Status" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="ExpectedValue" class="control-label"></label>
+                    <input asp-for="ExpectedValue" class="form-control" />
+                    <span asp-validation-for="ExpectedValue" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="AssignedTo" class="control-label"></label>
+                    <select asp-for="AssignedTo"
+                            class="form-select"
+                            asp-items="ViewBag.AssignedTo">
+                        <option value="">Select User</option>
+                    </select>
+                    <span asp-validation-for="AssignedTo" class="text-danger"></span>
+                </div>
+
+                <div class="d-flex gap-2 mt-3">
+                    <button type="submit" class="btn btn-primary">
+                        Save Changes
+                    </button>
+
+                    <a asp-action="Index" class="btn btn-secondary">
+                        Back to List
+                    </a>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

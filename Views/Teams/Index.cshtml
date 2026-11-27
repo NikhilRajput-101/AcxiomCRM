@@ -1,0 +1,183 @@
+
+@model IEnumerable<AcxiomCRM.Models.TeamMember>
+
+@{
+    ViewData["Title"] = "Team Management";
+
+    var emails =
+        (Dictionary<string, string>)ViewBag.UserEmails;
+}
+
+<div class="mb-4">
+    <h2 class="fw-bold">Team Management</h2>
+    <p class="text-muted">
+        Assign sales executives to managers
+    </p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Success"]
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["Error"]
+    </div>
+}
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-4">
+        <div class="dashboard-card">
+            <p>Total Assignments</p>
+            <h2 class="text-primary">@Model.Count()</h2>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="dashboard-card">
+            <p>Managers With Teams</p>
+            <h2 class="text-success">
+                @Model.Select(x => x.ManagerId).Distinct().Count()
+            </h2>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="dashboard-card">
+            <p>Assigned Sales Executives</p>
+            <h2 class="text-primary">
+                @Model.Select(x => x.SalesExecutiveId).Distinct().Count()
+            </h2>
+        </div>
+    </div>
+
+</div>
+
+<div class="dashboard-card mb-4">
+
+    <h5 class="fw-bold mb-3">Assign Team Member</h5>
+
+    <form asp-action="Assign" method="post">
+
+        <div class="row g-3 align-items-end">
+
+            <div class="col-md-5">
+                <label class="form-label">Manager</label>
+
+                <select name="managerId"
+                        asp-items="ViewBag.Managers"
+                        class="form-select"
+                        required>
+
+                    <option value="">Select Manager</option>
+
+                </select>
+            </div>
+
+            <div class="col-md-5">
+
+                <label class="form-label">
+                    Sales Executive
+                </label>
+
+                <select name="salesExecutiveId"
+                        asp-items="ViewBag.Executives"
+                        class="form-select"
+                        required>
+
+                    <option value="">
+                        Select Sales Executive
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="col-md-2">
+
+                <button type="submit"
+                        class="btn btn-primary w-100">
+                    Assign
+                </button>
+
+            </div>
+
+        </div>
+
+    </form>
+
+</div>
+
+<div class="dashboard-card">
+
+    <h5 class="fw-bold mb-3">Current Team Assignments</h5>
+
+    <div class="table-responsive">
+
+        <table class="table table-hover align-middle">
+
+            <thead>
+                <tr>
+                    <th>Manager</th>
+                    <th>Sales Executive</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @foreach (var item in Model)
+                {
+                    <tr>
+
+                        <td>
+                            @emails.GetValueOrDefault(
+                                item.ManagerId, "Unknown User")
+                        </td>
+
+                        <td>
+                            @emails.GetValueOrDefault(
+                                item.SalesExecutiveId, "Unknown User")
+                        </td>
+
+                        <td>
+
+                            <form asp-action="Remove"
+                                  asp-route-id="@item.TeamMemberId"
+                                  method="post"
+                                  onsubmit="return confirm('Remove this team assignment?');">
+
+                                <button type="submit"
+                                        class="btn btn-sm btn-outline-danger">
+                                    Remove
+                                </button>
+
+                            </form>
+
+                        </td>
+
+                    </tr>
+                }
+
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="3"
+                            class="text-center text-muted py-4">
+                            No team assignments found.
+                        </td>
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>

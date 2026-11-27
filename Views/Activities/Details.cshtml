@@ -1,0 +1,52 @@
+
+@model AcxiomCRM.Models.Activity
+
+@{
+    ViewData["Title"] = "Activity Details";
+}
+
+<h2 class="fw-bold">Activity Details</h2>
+
+<div class="dashboard-card mt-3">
+
+    <dl class="row">
+
+        <dt class="col-sm-3">Subject</dt>
+        <dd class="col-sm-9">@Model.Subject</dd>
+
+        <dt class="col-sm-3">Activity Type</dt>
+        <dd class="col-sm-9">@Model.ActivityType</dd>
+
+        <dt class="col-sm-3">Customer</dt>
+        <dd class="col-sm-9">
+            @(Model.Customer?.CustomerName ?? "N/A")
+        </dd>
+
+        <dt class="col-sm-3">Lead</dt>
+        <dd class="col-sm-9">
+            @(Model.Lead?.LeadName ?? "N/A")
+        </dd>
+
+        <dt class="col-sm-3">Activity Date</dt>
+        <dd class="col-sm-9">
+            @Model.ActivityDate.ToString("dd MMM yyyy")
+        </dd>
+
+        <dt class="col-sm-3">Status</dt>
+        <dd class="col-sm-9">@Model.Status</dd>
+
+        <dt class="col-sm-3">Description</dt>
+        <dd class="col-sm-9">
+            @(Model.Description ?? "N/A")
+        </dd>
+
+    </dl>
+
+    <a asp-action="Edit"
+       asp-route-id="@Model.ActivityId"
+       class="btn btn-primary">Edit</a>
+
+    <a asp-action="Index"
+       class="btn btn-secondary">Back to List</a>
+
+</div>

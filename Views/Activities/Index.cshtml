@@ -1,0 +1,122 @@
+
+@model IEnumerable<AcxiomCRM.Models.Activity>
+
+@{
+    ViewData["Title"] = "Activities";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="fw-bold">Activities</h2>
+
+    <a asp-action="Create" class="btn btn-primary">
+        + Add Activity
+    </a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+
+    <div class="col-md-3">
+        <input name="search" class="form-control"
+               placeholder="Search activities" />
+    </div>
+
+    <div class="col-md-2">
+        <select name="type" class="form-select">
+            <option value="">All Types</option>
+            <option value="Call">Call</option>
+            <option value="Meeting">Meeting</option>
+            <option value="Email">Email</option>
+            <option value="Task">Task</option>
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <select name="status" class="form-select">
+            <option value="">All Statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="Completed">Completed</option>
+            <option value="Cancelled">Cancelled</option>
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <input type="date" name="date" class="form-control" />
+    </div>
+
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-primary">Search</button>
+        <a asp-action="Index" class="btn btn-secondary">Reset</a>
+    </div>
+
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead>
+            <tr>
+                <th>Subject</th>
+                <th>Type</th>
+                <th>Customer</th>
+                <th>Lead</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.Subject</td>
+                    <td>@item.ActivityType</td>
+                    <td>@(item.Customer?.CustomerName ?? "N/A")</td>
+                    <td>@(item.Lead?.LeadName ?? "N/A")</td>
+                    <td>@item.ActivityDate.ToString("dd MMM yyyy")</td>
+
+                    <td>
+                        @if (item.Status == "Completed")
+                        {
+                            <span class="badge bg-success">Completed</span>
+                        }
+                        else if (item.Status == "Cancelled")
+                        {
+                            <span class="badge bg-secondary">Cancelled</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-warning text-dark">Pending</span>
+                        }
+                    </td>
+
+                    <td>
+                        <a asp-action="Edit"
+                           asp-route-id="@item.ActivityId"
+                           class="btn btn-sm btn-outline-primary">Edit</a>
+
+                        <a asp-action="Details"
+                           asp-route-id="@item.ActivityId"
+                           class="btn btn-sm btn-outline-secondary">View</a>
+
+                        @if (User.IsInRole("Admin") &&
+                             item.Status != "Cancelled")
+                        {
+                            <a asp-action="Delete"
+                               asp-route-id="@item.ActivityId"
+                               class="btn btn-sm btn-outline-danger">Cancel</a>
+                        }
+                    </td>
+                </tr>
+            }
+
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">
+                        No activities found.
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

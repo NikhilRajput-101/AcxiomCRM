@@ -1,0 +1,161 @@
+﻿
+@{
+    var currentController =
+        ViewContext.RouteData.Values["controller"]?.ToString();
+
+    var roleName = User.IsInRole("Admin")
+        ? "Administrator"
+        : User.IsInRole("Manager")
+            ? "Manager"
+            : User.IsInRole("SalesExecutive")
+                ? "Sales Executive"
+                : "Guest";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0" />
+
+    <title>@ViewData["Title"] - Acxiom CRM</title>
+
+    <link rel="stylesheet"
+          href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <link rel="stylesheet"
+          href="~/css/site.css"
+          asp-append-version="true" />
+</head>
+
+<body>
+
+    <div class="crm-wrapper">
+
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <aside class="crm-sidebar">
+
+                <h3>Acxiom CRM</h3>
+
+                <p class="sidebar-subtitle">
+                    Customer Relationship Management
+                </p>
+
+                <div class="mb-4">
+                    <span class="badge bg-primary">
+                        @roleName
+                    </span>
+                </div>
+
+                @if (User.IsInRole("Admin") ||
+                     User.IsInRole("Manager") ||
+                     User.IsInRole("SalesExecutive"))
+                {
+                    <a asp-controller="Home"
+                       asp-action="Index"
+                       class="@(currentController == "Home" ? "active" : "")">
+                        Dashboard
+                    </a>
+
+                    <a asp-controller="Customers"
+                       asp-action="Index"
+                       class="@(currentController == "Customers" ? "active" : "")">
+                        Customers
+                    </a>
+
+                    <a asp-controller="Leads"
+                       asp-action="Index"
+                       class="@(currentController == "Leads" ? "active" : "")">
+                        Leads
+                    </a>
+
+                    <a asp-controller="Opportunities"
+                       asp-action="Index"
+                       class="@(currentController == "Opportunities" ? "active" : "")">
+                        Opportunities
+                    </a>
+
+                    <a asp-controller="FollowUps"
+                       asp-action="Index"
+                       class="@(currentController == "FollowUps" ? "active" : "")">
+                        Follow-Ups
+                    </a>
+
+                    <a asp-controller="Activities"
+                       asp-action="Index"
+                       class="@(currentController == "Activities" ? "active" : "")">
+                        Activities
+                    </a>
+
+                    <a asp-controller="Reports"
+                       asp-action="Index"
+                       class="@(currentController == "Reports" ? "active" : "")">
+                        Reports
+                    </a>
+                }
+
+                @if (User.IsInRole("Admin"))
+                {
+                    <hr style="border-color:#475569;" />
+
+                    <p class="sidebar-subtitle mb-2">
+                        ADMINISTRATION
+                    </p>
+
+                    <a asp-controller="AdminUsers"
+                       asp-action="Index"
+                       class="@(currentController == "AdminUsers" ? "active" : "")">
+                        User Management
+                    </a>
+
+                    <a asp-controller="Teams"
+                       asp-action="Index"
+                       class="@(currentController == "Teams" ? "active" : "")">
+                        Team Management
+                    </a>
+
+                    <a asp-controller="AuditLogs"
+                       asp-action="Index"
+                       class="@(currentController == "AuditLogs" ? "active" : "")">
+                        Audit Logs
+                    </a>
+                }
+
+            </aside>
+        }
+
+        <div class="crm-main">
+
+            <header class="crm-header">
+                <strong>Acxiom CRM</strong>
+
+                <partial name="_LoginPartial" />
+            </header>
+
+            <main class="crm-content">
+                @RenderBody()
+            </main>
+
+            <footer class="crm-footer">
+                &copy; @DateTime.Now.Year Acxiom CRM
+            </footer>
+
+        </div>
+
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+</body>
+
+</html>
